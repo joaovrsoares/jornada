@@ -318,7 +318,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                             <label class="block cursor-pointer">
                                 <span class="flex items-center gap-2 text-xs font-semibold text-zinc-800">
                                     <?= RegistrarController::icone('camera', 'size-4 text-teal-700') ?>
-                                    <span>Comprovante térmico da máquina (opcional)</span>
+                                    <span>Foto do comprovante (opcional)</span>
                                 </span>
                                 <input
                                     type="file"
@@ -329,7 +329,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                     class="mt-2 block w-full cursor-pointer rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs text-zinc-700 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-zinc-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-zinc-800 focus:border-teal-600 focus:outline-none"
                                 >
                                 <small class="mt-2 block text-xs text-zinc-500" data-status-foto>
-                                    No celular, abre a câmera diretamente e converte para WebP leve (máx. 1200px) antes de enviar.
+                                    Anexe uma foto nítida, se tiver.
                                 </small>
                             </label>
                         </div>
@@ -444,7 +444,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                 </label>
 
                                 <div data-foto-campo>
-                                    <span class="block text-[11px] font-medium text-zinc-500">Comprovante</span>
+                                    <span class="block text-[11px] font-medium text-zinc-500">Foto do comprovante</span>
 
                                     <?php if ($temFoto): ?>
                                         <div class="mt-1.5 flex flex-wrap items-center gap-1.5">

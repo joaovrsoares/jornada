@@ -67,8 +67,4 @@ $erro = $erro ?? null;
             </a>
         </div>
     </div>
-
-    <p class="mt-4 text-center text-[11px] leading-relaxed text-zinc-500">
-        Ao entrar, você concorda que os registros de ponto e comprovantes ficam vinculados apenas à sua conta.
-    </p>
 </section>

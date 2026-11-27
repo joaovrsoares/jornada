@@ -44,7 +44,6 @@ class ConfiguracoesController extends Controller
             'email' => $usuario['email'],
             'cargaHoraria' => RegistrarController::formatarHora($minutos),
             'tolerancia' => $usuario['tolerancia_minutos'],
-            'versao' => 'dev',
         ]);
     }
 

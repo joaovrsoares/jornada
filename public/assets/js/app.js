@@ -329,7 +329,7 @@ document.querySelectorAll('input[type="file"][data-comprimir]').forEach((input) 
         };
 
         try {
-            definirStatus('Otimizando imagem...');
+            definirStatus('Preparando foto...');
             if (btnSubmit) btnSubmit.disabled = true;
 
             const otimizado = await comprimirImagem(arquivo);
@@ -337,16 +337,15 @@ document.querySelectorAll('input[type="file"][data-comprimir]').forEach((input) 
             dt.items.add(otimizado);
             input.files = dt.files;
 
-            const kb = Math.max(1, Math.round(otimizado.size / 1024));
-            definirStatus(`✓ Imagem padronizada (${kb} KB · ${otimizado.type.replace('image/', '').toUpperCase()})`);
+            definirStatus('✓ Foto anexada.');
         } catch {
             // Enviar o arquivo original só produziria erro no servidor (HEIC não é
             // decodificado pelo PHP): limpa a seleção e orienta o usuário.
             input.value = '';
             definirStatus(
                 ehArquivoHeic(arquivo)
-                    ? 'Esta foto é HEIC e não pôde ser convertida neste navegador. Tire a foto pela câmera do sistema ou exporte como JPG antes de anexar.'
-                    : 'Não foi possível processar esta imagem. Use uma foto JPG, PNG ou WebP.',
+                    ? 'Não foi possível usar esta foto. Tire a foto novamente ou escolha uma imagem JPG ou PNG.'
+                    : 'Não foi possível usar esta imagem. Escolha uma foto JPG ou PNG.',
                 true
             );
         } finally {

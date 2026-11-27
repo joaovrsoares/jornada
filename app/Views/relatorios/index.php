@@ -48,7 +48,7 @@ $mesDeHoje = date('Y-m');
                         href="/relatorios/exportar?mes=<?= urlencode($mes) ?>"
                         class="inline-flex h-9 items-center justify-center rounded-xl border border-zinc-700/90 bg-zinc-800/90 px-3.5 text-xs font-semibold text-zinc-200 transition-colors hover:border-zinc-600 hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                     >
-                        Exportar CSV
+                        Baixar planilha
                     </a>
                     <button
                         type="button"

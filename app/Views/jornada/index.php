@@ -55,7 +55,7 @@ $jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ??
                         aria-expanded="false"
                         aria-controls="painel-calendario"
                         class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-800/90 px-3.5 text-sm font-bold text-white transition-colors hover:border-teal-500/60 hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                        title="Abrir calendário do sistema"
+                        title="Abrir calendário"
                     >
                         <?= RegistrarController::icone('calendario', 'size-4 text-teal-400') ?>
                         <span><?= htmlspecialchars($nomeMesRef) ?></span>

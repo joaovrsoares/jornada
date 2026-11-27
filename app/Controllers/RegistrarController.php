@@ -584,7 +584,7 @@ class RegistrarController extends Controller
     private function processarUploadFoto(array $arquivo, string $data, string $campo, ?string $fotoAnterior): array
     {
         if (($arquivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            return [null, 'Falha no envio da imagem do comprovante (limite do servidor excedido ou upload incompleto).'];
+            return [null, 'Não foi possível enviar a foto. Verifique o tamanho do arquivo e tente novamente.'];
         }
 
         if (($arquivo['size'] ?? 0) > 3 * 1024 * 1024) {
@@ -596,7 +596,7 @@ class RegistrarController extends Controller
         if ($info === false) {
             $extNome = strtolower(pathinfo((string) ($arquivo['name'] ?? ''), PATHINFO_EXTENSION));
             if (in_array($extNome, ['heic', 'heif'], true)) {
-                return [null, 'Fotos em HEIC do iPhone não são suportadas diretamente. Converta a imagem para JPG ou tire a foto novamente pelo navegador.'];
+                return [null, 'Não foi possível usar esta foto. Tire a foto novamente ou escolha uma imagem JPG ou PNG.'];
             }
             return [null, 'O arquivo enviado não é uma imagem válida.'];
         }
@@ -609,7 +609,7 @@ class RegistrarController extends Controller
 
         $tipoImg = $info[2] ?? 0;
         if (!isset($mapaExt[$tipoImg])) {
-            return [null, 'Formato de imagem não suportado. Use WebP, JPG ou PNG.'];
+            return [null, 'Formato de imagem não suportado. Escolha uma foto JPG ou PNG.'];
         }
 
         $ext = $mapaExt[$tipoImg];
@@ -617,7 +617,7 @@ class RegistrarController extends Controller
         $dirDestino = __DIR__ . '/../../storage/comprovantes/' . $subpasta;
 
         if (!is_dir($dirDestino) && !mkdir($dirDestino, 0775, true) && !is_dir($dirDestino)) {
-            return [null, 'Não foi possível criar a pasta de armazenamento de comprovantes.'];
+            return [null, 'Não foi possível salvar a foto do comprovante.'];
         }
 
         $nomeArquivo = (int) Auth::id() . "_{$data}_{$campo}.{$ext}";

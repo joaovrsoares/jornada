@@ -1,7 +1,7 @@
 <div
     id="painel-calendario"
     class="mt-4 hidden rounded-2xl border border-zinc-700/90 bg-zinc-950 p-4 text-white shadow-xl"
-    aria-label="Calendário do sistema"
+    aria-label="Calendário"
 >
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">

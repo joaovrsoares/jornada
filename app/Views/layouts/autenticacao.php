@@ -31,18 +31,13 @@ declare(strict_types=1);
                 </div>
             </a>
 
-            <span class="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-zinc-600 ring-1 ring-inset ring-stone-200">
-                <span class="size-1.5 rounded-full bg-teal-500" aria-hidden="true"></span>
-                Acesso individual
-            </span>
         </header>
 
         <main class="flex flex-1 items-center justify-center py-8 sm:py-10">
             <?= $conteudo ?>
         </main>
 
-        <footer class="flex flex-col items-center justify-between gap-2 border-t border-stone-200 pt-5 text-center text-[11px] text-zinc-500 sm:flex-row sm:text-left">
-            <p class="m-0">Cada conta acessa somente os próprios registros de ponto.</p>
+        <footer class="border-t border-stone-200 pt-5 text-center text-[11px] text-zinc-500">
             <p class="m-0 font-mono">Jornada · <?= date('Y') ?></p>
         </footer>
     </div>
