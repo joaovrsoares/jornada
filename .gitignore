@@ -11,4 +11,4 @@ storage/ia/
 # Fixtures locais de teste (fotos/PDFs reais e servidor fake)
 tests/ia/*.jpeg
 tests/ia/*.pdf
-tests/ia/*.php
+tests/ia/fake-ai-server.php

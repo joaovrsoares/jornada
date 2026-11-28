@@ -22,6 +22,7 @@ final class ConfiguracaoIa
     public static function disponivel(array $config): bool
     {
         return !empty($config['enabled'])
+            && in_array((string) ($config['wire'] ?? ''), ['openai', 'anthropic'], true)
             && trim((string) ($config['api_key'] ?? '')) !== ''
             && trim((string) ($config['endpoint'] ?? '')) !== ''
             && trim((string) ($config['model'] ?? '')) !== '';
