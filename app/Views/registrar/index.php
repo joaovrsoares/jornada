@@ -332,7 +332,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                         <?= RegistrarController::icone('camera', 'size-4 text-teal-700') ?>
                                         <span>Foto do comprovante</span>
                                     </span>
-                                    <small class="mt-1 block text-xs text-zinc-500">A IA lê a data e o horário da foto e preenche o lançamento.</small>
+                                    <small class="mt-1 block text-xs text-zinc-500">A IA lê a data e o horário do comprovante e preenche o lançamento; a foto fica registrada para consulta posterior.</small>
                                 </div>
                                 <label class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-zinc-800 shadow-2xs transition-colors hover:bg-stone-100 focus-within:ring-2 focus-within:ring-teal-600">
                                     <?= RegistrarController::icone('camera', 'size-3.5 text-zinc-500') ?>
@@ -347,9 +347,6 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                     >
                                 </label>
                             </div>
-                            <small class="mt-2 block text-xs text-zinc-500" data-status-foto>
-                                Opcional. Você também pode informar o horário manualmente.
-                            </small>
                             <p class="mt-1.5 hidden rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-2 text-xs font-medium text-teal-900" data-ia-comprovante-status role="status" aria-live="polite"></p>
                         </div>
 

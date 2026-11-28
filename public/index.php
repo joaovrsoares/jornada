@@ -26,12 +26,7 @@ use App\Core\Csrf;
 use App\Core\Env;
 use App\Core\Router;
 
-Env::load(__DIR__ . '/../.env');
-
-$envLocal = __DIR__ . '/../.env.local';
-if (is_file($envLocal)) {
-    Env::load($envLocal);
-}
+Env::load(__DIR__ . '/../.env.local');
 
 Auth::iniciar();
 

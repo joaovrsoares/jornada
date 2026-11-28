@@ -7,11 +7,16 @@ Para executar e desenvolver, é necessário o Docker e o Docker Compose.<br>
 Windows: `winget install --id Docker.DockerDesktop`<br>
 macOS: `brew install --cask docker docker-compose docker-desktop`<br>
 
-Com o docker instalado, é só rodar o build:
+Com o Docker instalado, crie o arquivo de configuração local e rode o build:
 ```bash
 git clone https://github.com/joaovrsoares/jornada.git && cd jornada
+cp .env.example .env.local
+# No Windows: copy .env.example .env.local
+# Edite .env.local com os dados do banco e a chave da IA.
 docker compose -f compose.dev.yaml up --build -d --remove-orphans
 ```
+
+O sistema lê **somente** `.env.local`. O `.env.example` é um modelo versionado; nunca coloque a chave real nele. O arquivo `.env.local` fica fora do Git.
 
 Para acessar o banco de dados, utilizar o seguinte comando:
 ```bash
@@ -61,33 +66,35 @@ A IA também interpreta documentos de ocorrência:
 O tipo `ferias` foi adicionado ao banco. Em um banco existente, aplique
 `docker/db/migrations/20261127_add_tipo_ferias.sql` uma vez; instalações novas já usam o `init.sql` atualizado.
 
-Configuração em `.env`:
+### Configuração
 
-```dotenv
-AI_ENABLED=true
-AI_WIRE=openai
-AI_ENDPOINT=https://api.deepseek.com/chat/completions
-AI_MODEL=deepseek-flash
-AI_API_KEY=
-AI_MAX_TOKENS=8000
-AI_TIMEOUT=75
-AI_MAX_PDF_TEXT_PAGES=10
-AI_MAX_PDF_IMAGE_PAGES=3
-AI_MAX_UPLOAD_MB=10
-AI_MAX_TEXT_CHARS=200000
-AI_RATE_LIMIT_PER_HOUR=5
-AI_JSON_MODE=true
-AI_DISABLE_THINKING=true
-AI_ANTHROPIC_VERSION=2023-06-01
-AI_PDF_DPI=150
+O sistema lê **somente** `.env.local`. Copie o modelo e preencha os valores básicos:
+
+```bash
+cp .env.example .env.local
 ```
 
-- `AI_WIRE=openai`: formato Chat Completions (`image_url` para imagens).
-- `AI_WIRE=anthropic`: formato Messages (`image`/base64).
-- `AI_JSON_MODE=true`: pede resposta JSON no formato OpenAI; use `false` se o provedor não aceitar esse parâmetro.
-- `AI_DISABLE_THINKING=true`: desativa o modo de raciocínio do DeepSeek (recomendado para extração). Use `false` em provedores que não aceitam o campo `thinking`.
-- Use um modelo com suporte a visão quando enviar imagens.
-- A chave real fica em `.env.local` (ignorado pelo Git) ou em variável de ambiente; não deve ser versionada.
+**Banco de dados**
+
+| Variável | Para que serve |
+| --- | --- |
+| `DB_HOST` | Endereço do MariaDB (`127.0.0.1` no container local). |
+| `DB_PORT` | Porta do banco (`3306`). |
+| `DB_DATABASE` | Nome do banco. |
+| `DB_USERNAME` | Usuário da aplicação. |
+| `DB_PASSWORD` | Senha do usuário. |
+| `DB_ROOT_PASSWORD` | Senha do root, usada apenas na primeira inicialização do banco. |
+
+**Leitura com IA**
+
+| Variável | Para que serve |
+| --- | --- |
+| `AI_WIRE` | Tipo da API: `openai` (Chat Completions) ou `anthropic` (Messages). |
+| `AI_API_KEY` | Chave da API do provedor. |
+
+Com `AI_WIRE=openai`, o padrão é `https://api.deepseek.com/chat/completions` e o modelo `deepseek-flash`. Com `AI_WIRE=anthropic`, o padrão é a API da Anthropic e o modelo `claude-3-5-sonnet-latest`. Para usar outro provedor ou modelo, defina também `AI_ENDPOINT` e `AI_MODEL` no `.env.local`; ambos são opcionais.
+
+As demais opções de IA (limites de upload, tokens, timeout, PDF etc.) têm padrões em `config/ia.php` e só precisam ser alteradas se você quiser ajustar o comportamento.
 
 A integração não usa Composer, framework PHP ou SDK. Para PDFs e XLSX, o container usa apenas
 `poppler-utils` (PDF → texto/imagem) e a extensão nativa `zip` (leitura de XLSX). O fluxo nunca envia
