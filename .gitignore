@@ -4,3 +4,11 @@
 .openidea
 storage/comprovantes/
 HANDOFF.md
+storage/ia/
+.env.local
+._*
+
+# Fixtures locais de teste (fotos/PDFs reais e servidor fake)
+tests/ia/*.jpeg
+tests/ia/*.pdf
+tests/ia/fake-ai-server.php

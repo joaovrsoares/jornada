@@ -14,13 +14,19 @@
     $primeiroNome = trim((string) ($usuarioAtual['nome'] ?? '')) ?: $nomeUsuario;
     $emailUsuario = (string) ($usuarioAtual['email'] ?? '');
     $inicialUsuario = strtoupper(substr($primeiroNome, 0, 1) ?: 'J');
-    $emRegistrar = str_starts_with($rotaAtual, '/registrar');
-    $emJornada = str_starts_with($rotaAtual, '/jornada');
-    $emRelatorios = str_starts_with($rotaAtual, '/relatorios');
+    $emIa = str_starts_with($rotaAtual, '/ia');
+    $iaVoltar = (string) ($_GET['voltar'] ?? '');
+    $emRegistrar = str_starts_with($rotaAtual, '/registrar') || ($emIa && str_starts_with($iaVoltar, '/registrar'));
+    $emMeuMes = str_starts_with($rotaAtual, '/jornada')
+        || str_starts_with($rotaAtual, '/relatorios')
+        || ($emIa && !$emRegistrar);
     $emConfig = str_starts_with($rotaAtual, '/configuracoes');
 
-    // Preserva o mês em exibição ao alternar entre Painel, Espelho e Relatórios.
+    // Preserva o mês em exibição ao alternar entre as áreas do mês.
     $mesNav = $mes ?? $mesAtual ?? null;
+    if ($mesNav === null && isset($_GET['mes']) && is_string($_GET['mes']) && preg_match('/^\d{4}-\d{2}$/', $_GET['mes'])) {
+        $mesNav = $_GET['mes'];
+    }
     if ($mesNav === null && $emRegistrar && isset($_GET['data']) && is_string($_GET['data']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['data'])) {
         $mesNav = substr($_GET['data'], 0, 7);
     }
@@ -65,17 +71,14 @@
             </div>
 
             <nav class="hidden md:flex md:items-center md:gap-1 md:rounded-xl md:bg-stone-100 md:p-1 md:ring-1 md:ring-inset md:ring-stone-200/80" aria-label="Navegação principal">
-                <a href="/<?= $sufixoMes ?>" class="<?= $navDesktopBase ?> <?= $rotaAtual === '/' ? $navDesktopAtivo : $navDesktopInativo ?>">
+                <a href="/<?= $sufixoMes ?>" class="<?= $navDesktopBase ?> <?= $rotaAtual === '/' ? $navDesktopAtivo : $navDesktopInativo ?>" <?= $rotaAtual === '/' ? 'aria-current="page"' : '' ?>>
                     Painel
                 </a>
-                <a href="/registrar" class="<?= $navDesktopBase ?> <?= $emRegistrar ? $navDesktopAtivo : $navDesktopInativo ?>">
+                <a href="/registrar" class="<?= $navDesktopBase ?> <?= $emRegistrar ? $navDesktopAtivo : $navDesktopInativo ?>" <?= $emRegistrar ? 'aria-current="page"' : '' ?>>
                     Registrar
                 </a>
-                <a href="/jornada<?= $sufixoMes ?>" class="<?= $navDesktopBase ?> <?= $emJornada ? $navDesktopAtivo : $navDesktopInativo ?>">
-                    Espelho do mês
-                </a>
-                <a href="/relatorios<?= $sufixoMes ?>" class="<?= $navDesktopBase ?> <?= $emRelatorios ? $navDesktopAtivo : $navDesktopInativo ?>">
-                    Relatórios
+                <a href="/jornada<?= $sufixoMes ?>" class="<?= $navDesktopBase ?> <?= $emMeuMes ? $navDesktopAtivo : $navDesktopInativo ?>" <?= $emMeuMes ? 'aria-current="page"' : '' ?>>
+                    Meu mês
                 </a>
             </nav>
 
@@ -163,34 +166,27 @@
         aria-label="Navegação rápida mobile"
         class="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 backdrop-blur-md md:hidden print:hidden"
     >
-        <div class="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-2">
-            <a href="/<?= $sufixoMes ?>" class="<?= $navMobileBase ?> <?= $rotaAtual === '/' ? $navMobileAtivo : $navMobileInativo ?>">
+        <div class="mx-auto grid h-16 max-w-md grid-cols-4 items-center px-2">
+            <a href="/<?= $sufixoMes ?>" class="<?= $navMobileBase ?> <?= $rotaAtual === '/' ? $navMobileAtivo : $navMobileInativo ?>" <?= $rotaAtual === '/' ? 'aria-current="page"' : '' ?>>
                 <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                     <path fill-rule="evenodd" d="M9.293 2.293a1 1 0 0 1 1.414 0l7 7A1 1 0 0 1 17 11h-1v6a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6H3a1 1 0 0 1-.707-1.707l7-7Z" clip-rule="evenodd" />
                 </svg>
                 <span>Painel</span>
             </a>
 
-            <a href="/registrar" class="<?= $navMobileBase ?> <?= $emRegistrar ? $navMobileAtivo : $navMobileInativo ?>">
+            <a href="/registrar" class="<?= $navMobileBase ?> <?= $emRegistrar ? $navMobileAtivo : $navMobileInativo ?>" <?= $emRegistrar ? 'aria-current="page"' : '' ?>>
                 <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                     <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-11.25a.75.75 0 0 0-1.5 0v2.5h-2.5a.75.75 0 0 0 0 1.5h2.5v2.5a.75.75 0 0 0 1.5 0v-2.5h2.5a.75.75 0 0 0 0-1.5h-2.5v-2.5Z" clip-rule="evenodd" />
                 </svg>
                 <span>Registrar</span>
             </a>
 
-            <a href="/jornada<?= $sufixoMes ?>" class="<?= $navMobileBase ?> <?= $emJornada ? $navMobileAtivo : $navMobileInativo ?>">
+            <a href="/jornada<?= $sufixoMes ?>" class="<?= $navMobileBase ?> <?= $emMeuMes ? $navMobileAtivo : $navMobileInativo ?>" <?= $emMeuMes ? 'aria-current="page"' : '' ?>>
                 <?= RegistrarController::icone('calendario', 'size-5') ?>
-                <span>Espelho</span>
+                <span>Meu mês</span>
             </a>
 
-            <a href="/relatorios<?= $sufixoMes ?>" class="<?= $navMobileBase ?> <?= $emRelatorios ? $navMobileAtivo : $navMobileInativo ?>">
-                <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M4.5 2A1.5 1.5 0 0 0 3 3.5v13A1.5 1.5 0 0 0 4.5 18h11a1.5 1.5 0 0 0 1.5-1.5V7.621a1.5 1.5 0 0 0-.44-1.06l-4.12-4.122A1.5 1.5 0 0 0 11.378 2H4.5Zm2.25 8.5a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Zm0 3a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Z" clip-rule="evenodd" />
-                </svg>
-                <span>Relatórios</span>
-            </a>
-
-            <a href="/configuracoes" class="<?= $navMobileBase ?> <?= $emConfig ? $navMobileAtivo : $navMobileInativo ?>">
+            <a href="/configuracoes" class="<?= $navMobileBase ?> <?= $emConfig ? $navMobileAtivo : $navMobileInativo ?>" <?= $emConfig ? 'aria-current="page"' : '' ?>>
                 <?= RegistrarController::icone('ajustes', 'size-5') ?>
                 <span>Ajustes</span>
             </a>
@@ -268,7 +264,9 @@
     </dialog>
 
     <script src="/assets/js/menu-perfil.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/menu-perfil.js') ?>"></script>
+    <script src="/assets/js/ia-folha.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/ia-folha.js') ?>"></script>
     <script src="/assets/js/pwa.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/pwa.js') ?>"></script>
     <script src="/assets/js/app.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/app.js') ?>"></script>
+    <script src="/assets/js/ia-comprovante.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/ia-comprovante.js') ?>"></script>
 </body>
 </html>

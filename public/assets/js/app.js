@@ -30,8 +30,8 @@ if (widgetCalendario) {
     const rotaBase = widgetCalendario.dataset.rotaBase || '/registrar';
     // O Painel é somente do mês corrente: selecionar um mês leva ao Espelho.
     const rotaMes = widgetCalendario.dataset.rotaMes || rotaBase;
-    const dataSelecionada = widgetCalendario.dataset.dataSelecionada || '';
-    const mesSelecionado = widgetCalendario.dataset.mesSelecionado || dataSelecionada.slice(0, 7);
+    let dataSelecionada = widgetCalendario.dataset.dataSelecionada || '';
+    let mesSelecionado = widgetCalendario.dataset.mesSelecionado || dataSelecionada.slice(0, 7);
     const hojeIso = widgetCalendario.dataset.hoje || '';
 
     let mapaRegistros = {};
@@ -242,6 +242,22 @@ if (widgetCalendario) {
     if (new URLSearchParams(window.location.search).get('calendario') === '1') {
         alternarPainel(true);
     }
+
+    document.addEventListener('registrar-data-detectada', (evento) => {
+        const iso = evento.detail && evento.detail.data ? String(evento.detail.data) : '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+            return;
+        }
+
+        dataSelecionada = iso;
+        mesSelecionado = iso.slice(0, 7);
+        const [ano, mes] = iso.split('-').map(Number);
+        anoVisivel = ano;
+        mesVisivel = mes - 1;
+        widgetCalendario.dataset.dataSelecionada = iso;
+        widgetCalendario.dataset.mesSelecionado = mesSelecionado;
+        renderizarCalendario();
+    });
 }
 
 /* Padronização nativa da foto do comprovante (Canvas -> WebP máx 1200px, qualidade 0.78) */
@@ -317,6 +333,7 @@ document.querySelectorAll('input[type="file"][data-comprimir]').forEach((input) 
         if (!arquivo) return;
 
         const statusEl = input.closest('[data-foto-campo]')?.querySelector('[data-status-foto]')
+            || input.closest('form')?.querySelector('[data-status-foto]')
             || input.parentElement.querySelector('[data-status-foto]');
         const form = input.closest('form');
         const btnSubmit = form ? form.querySelector('button[type="submit"]') : null;
@@ -338,6 +355,13 @@ document.querySelectorAll('input[type="file"][data-comprimir]').forEach((input) 
             input.files = dt.files;
 
             definirStatus('✓ Foto anexada.');
+
+            if (input.matches('[data-ia-comprovante]')) {
+                input.dispatchEvent(new CustomEvent('comprovante-otimizado', {
+                    bubbles: true,
+                    detail: { arquivo: otimizado },
+                }));
+            }
         } catch {
             // Enviar o arquivo original só produziria erro no servidor (HEIC não é
             // decodificado pelo PHP): limpa a seleção e orienta o usuário.

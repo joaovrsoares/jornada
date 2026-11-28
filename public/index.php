@@ -28,6 +28,11 @@ use App\Core\Router;
 
 Env::load(__DIR__ . '/../.env');
 
+$envLocal = __DIR__ . '/../.env.local';
+if (is_file($envLocal)) {
+    Env::load($envLocal);
+}
+
 Auth::iniciar();
 
 $router = new Router();

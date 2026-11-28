@@ -4,63 +4,8 @@ declare(strict_types=1);
 use App\Controllers\RegistrarController;
 
 $nomeMesRef = RegistrarController::formatarMesAno($mes);
-$mesAnterior = RegistrarController::deslocarMes($mes, -1);
-$proximoMes = RegistrarController::deslocarMes($mes, 1);
-$mesDeHoje = date('Y-m');
 ?>
-<section class="space-y-5">
     <article class="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 text-white shadow-md print:border-stone-300 print:bg-white print:text-zinc-900 print:shadow-none">
-        <div class="px-5 py-4 sm:px-6">
-            <div class="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                    <h2 class="text-base font-bold tracking-tight text-white print:text-zinc-900">Relatórios mensais</h2>
-                    <small class="mt-0.5 block text-xs text-zinc-400 print:text-zinc-600">Compare seus lançamentos com o espelho de ponto fornecido pelo empregador.</small>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-1.5 print:hidden">
-                    <a
-                        href="/relatorios?mes=<?= urlencode($mesAnterior) ?>"
-                        class="inline-flex size-9 items-center justify-center rounded-xl border border-zinc-700/90 bg-zinc-800/90 font-mono text-base font-bold text-zinc-300 transition-colors hover:border-zinc-600 hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                        title="Mês anterior (<?= htmlspecialchars(RegistrarController::formatarMesAno($mesAnterior)) ?>)"
-                        aria-label="Mês anterior"
-                    >
-                        ‹
-                    </a>
-                    <span class="inline-flex h-9 items-center justify-center rounded-xl border border-zinc-700/90 bg-zinc-800/90 px-3.5 text-sm font-bold text-white">
-                        <?= htmlspecialchars($nomeMesRef) ?>
-                    </span>
-                    <a
-                        href="/relatorios?mes=<?= urlencode($proximoMes) ?>"
-                        class="inline-flex size-9 items-center justify-center rounded-xl border border-zinc-700/90 bg-zinc-800/90 font-mono text-base font-bold text-zinc-300 transition-colors hover:border-zinc-600 hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                        title="Próximo mês (<?= htmlspecialchars(RegistrarController::formatarMesAno($proximoMes)) ?>)"
-                        aria-label="Próximo mês"
-                    >
-                        ›
-                    </a>
-                    <a
-                        href="/relatorios?mes=<?= urlencode($mesDeHoje) ?>"
-                        class="inline-flex h-9 items-center justify-center rounded-xl border border-teal-500/30 bg-teal-950/60 px-3 text-xs font-semibold text-teal-300 transition-colors hover:bg-teal-900/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                        title="Ir para o mês atual"
-                    >
-                        Mês atual
-                    </a>
-                    <a
-                        href="/relatorios/exportar?mes=<?= urlencode($mes) ?>"
-                        class="inline-flex h-9 items-center justify-center rounded-xl border border-zinc-700/90 bg-zinc-800/90 px-3.5 text-xs font-semibold text-zinc-200 transition-colors hover:border-zinc-600 hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                    >
-                        Baixar planilha
-                    </a>
-                    <button
-                        type="button"
-                        onclick="window.print()"
-                        class="inline-flex h-9 cursor-pointer items-center justify-center rounded-xl bg-teal-600 px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                    >
-                        Imprimir / PDF
-                    </button>
-                </div>
-            </div>
-        </div>
-
         <div class="grid grid-cols-2 gap-px border-t border-zinc-800 bg-zinc-800 lg:grid-cols-4 print:border-stone-300 print:bg-stone-200">
             <article class="bg-zinc-950 px-4 py-3.5 sm:px-6 sm:py-4 print:bg-white">
                 <span class="block text-[11px] font-medium text-zinc-400 print:text-zinc-600">Total trabalhado</span>
@@ -115,9 +60,9 @@ $mesDeHoje = date('Y-m');
                 <small class="block text-[11px] font-medium text-zinc-500 print:text-zinc-600">Dias registrados</small>
                 <strong class="mt-0.5 block font-mono text-sm font-bold text-white tabular-nums print:text-zinc-900">
                     <?= count($registros) ?>
-                    <?php if ($ocorrencias['atestado'] || $ocorrencias['folga'] || $ocorrencias['falta']): ?>
+                    <?php if ($ocorrencias['atestado'] || $ocorrencias['ferias'] || $ocorrencias['folga'] || $ocorrencias['falta']): ?>
                         <span class="font-sans text-xs font-normal text-zinc-400 print:text-zinc-600">
-                            (<?= $ocorrencias['atestado'] ?> atest., <?= $ocorrencias['folga'] ?> folga, <?= $ocorrencias['falta'] ?> falta)
+                            (<?= $ocorrencias['atestado'] ?> atest., <?= $ocorrencias['ferias'] ?> férias, <?= $ocorrencias['folga'] ?> folga, <?= $ocorrencias['falta'] ?> falta)
                         </span>
                     <?php endif; ?>
                 </strong>
@@ -260,4 +205,3 @@ $mesDeHoje = date('Y-m');
             </div>
         </article>
     <?php endif; ?>
-</section>

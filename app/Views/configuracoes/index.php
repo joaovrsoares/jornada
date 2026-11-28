@@ -81,7 +81,7 @@
             <div>
                 <label for="carga_horaria" class="block text-xs font-semibold text-zinc-800">Jornada diária contratada (Seg a Sex)</label>
                 <input
-                    type="time"
+                    type="time" step="60"
                     id="carga_horaria"
                     name="carga_horaria"
                     value="<?= htmlspecialchars($cargaHoraria) ?>"

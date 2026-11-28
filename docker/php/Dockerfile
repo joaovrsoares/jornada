@@ -7,7 +7,9 @@ RUN apk add --no-cache \
     mariadb-client \
     supervisor \
     curl \
-    && docker-php-ext-install pdo_mysql \
+    poppler-utils \
+    libzip-dev \
+    && docker-php-ext-install pdo_mysql zip \
     && sed -i 's/skip-networking/#skip-networking/' /etc/my.cnf.d/mariadb-server.cnf \
     && ARCH="$(uname -m)" \
     && if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then TW_ARCH="linux-arm64"; else TW_ARCH="linux-x64"; fi \

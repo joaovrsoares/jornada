@@ -7,3 +7,49 @@
     size: A4 landscape;
     margin: 10mm;
 }
+
+/*
+ * iPhone/Safari: controles com fonte menor que 16px fazem o navegador
+ * ampliar a página ao receber foco. Mantém os campos legíveis e evita o zoom.
+ */
+@media (max-width: 47.99rem) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+        font-size: 16px;
+    }
+}
+
+/* WebKit/iOS: controles nativos (principalmente type=time/date) têm largura
+ * intrínseca maior que o container e podem ultrapassar a tela em grids. */
+input,
+select,
+textarea {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/*
+ * iOS Safari desenha date/time/month como um "pill" nativo com largura
+ * intrínseca que ignora o container. Remover a aparência nativa faz o
+ * controle aceitar 100% da coluna e alinhar o valor à esquerda.
+ */
+@supports (-webkit-touch-callout: none) {
+    input[type="date"],
+    input[type="time"],
+    input[type="datetime-local"],
+    input[type="month"],
+    input[type="week"] {
+        -webkit-appearance: none;
+        appearance: none;
+        text-align: left;
+    }
+
+    input[type="date"]::-webkit-date-and-time-value,
+    input[type="time"]::-webkit-date-and-time-value,
+    input[type="datetime-local"]::-webkit-date-and-time-value,
+    input[type="month"]::-webkit-date-and-time-value,
+    input[type="week"]::-webkit-date-and-time-value {
+        text-align: left;
+    }
+}

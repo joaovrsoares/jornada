@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS registros_ponto (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     usuario_id INT UNSIGNED NOT NULL,
     data DATE NOT NULL,
-    tipo ENUM('normal', 'atestado', 'folga', 'feriado', 'falta') NOT NULL DEFAULT 'normal',
+    tipo ENUM('normal', 'atestado', 'ferias', 'folga', 'feriado', 'falta') NOT NULL DEFAULT 'normal',
     entrada TIME NULL,
     saida_intervalo TIME NULL,
     retorno_intervalo TIME NULL,

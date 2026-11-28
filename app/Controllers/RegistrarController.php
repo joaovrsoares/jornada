@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
+use App\Services\ComprovanteStorage;
 
 class RegistrarController extends Controller
 {
@@ -27,6 +28,7 @@ class RegistrarController extends Controller
     public const ROTULOS_TIPO = [
         'normal' => 'Normal',
         'atestado' => 'Atestado',
+        'ferias' => 'Férias',
         'folga' => 'Folga',
         'feriado' => 'Feriado',
         'falta' => 'Falta',
@@ -47,6 +49,7 @@ class RegistrarController extends Controller
     public const CLASSES_TIPO = [
         'normal' => 'bg-stone-100 text-zinc-700 ring-1 ring-inset ring-stone-300/80',
         'atestado' => 'bg-sky-50 text-sky-800 ring-1 ring-inset ring-sky-600/20',
+        'ferias' => 'bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-600/20',
         'folga' => 'bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-600/20',
         'feriado' => 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/20',
         'falta' => 'bg-red-50 text-red-800 ring-1 ring-inset ring-red-600/20',
@@ -55,6 +58,7 @@ class RegistrarController extends Controller
     public const CLASSES_TIPO_ESCURO = [
         'normal' => 'bg-zinc-800 text-zinc-300 ring-1 ring-inset ring-zinc-700',
         'atestado' => 'bg-sky-500/15 text-sky-300 ring-1 ring-inset ring-sky-400/30',
+        'ferias' => 'bg-indigo-500/15 text-indigo-300 ring-1 ring-inset ring-indigo-400/30',
         'folga' => 'bg-teal-500/15 text-teal-300 ring-1 ring-inset ring-teal-400/30',
         'feriado' => 'bg-emerald-500/15 text-emerald-300 ring-1 ring-inset ring-emerald-400/30',
         'falta' => 'bg-red-500/15 text-red-300 ring-1 ring-inset ring-red-400/30',
@@ -74,12 +78,12 @@ class RegistrarController extends Controller
         'isento' => 'bg-zinc-800 text-zinc-400 ring-1 ring-inset ring-zinc-700',
     ];
 
-    public const TIPOS_OCORRENCIA = ['atestado', 'feriado', 'folga'];
+    public const TIPOS_OCORRENCIA = ['atestado', 'ferias', 'feriado', 'folga'];
 
     /**
      * Ocorrências que podem ser lançadas direto no /registrar, sem horários.
      */
-    public const TIPOS_LANCAMENTO = ['falta', 'folga', 'feriado', 'atestado'];
+    public const TIPOS_LANCAMENTO = ['falta', 'folga', 'ferias', 'feriado', 'atestado'];
 
     public const REGISTRO_VAZIO = [
         'tipo' => 'normal',
@@ -96,7 +100,7 @@ class RegistrarController extends Controller
 
     public function index(): void
     {
-        // A edição do dia inteiro pertence ao Espelho do mês.
+        // A edição do dia inteiro pertence ao Meu mês.
         if (($_GET['modo'] ?? '') === 'completo') {
             $data = (string) ($_GET['data'] ?? '');
             $this->redirect('/jornada/editar' . (self::dataValida($data) ? '?data=' . urlencode($data) : ''));
@@ -225,7 +229,7 @@ class RegistrarController extends Controller
             if ($tipoExistente !== 'normal') {
                 $rotuloTipo = self::ROTULOS_TIPO[$tipoExistente] ?? $tipoExistente;
                 $this->redirect($urlVoltar, [
-                    'erro' => "Este dia está marcado como {$rotuloTipo}. Reverta a ocorrência para registrar horários, ou edite o dia completo no Espelho do mês.",
+                    'erro' => "Este dia está marcado como {$rotuloTipo}. Reverta a ocorrência para registrar horários, ou edite o dia completo no Meu mês.",
                 ]);
             }
 
@@ -240,7 +244,7 @@ class RegistrarController extends Controller
                 $rotulo = self::CAMPOS_BATIDA[$campo];
                 $horaExistente = self::horaCurta($existente[$campo]);
                 $this->redirect($urlVoltar, [
-                    'erro' => "{$rotulo} já foi registrada às {$horaExistente} neste dia. Para corrigir um horário já lançado, use o Espelho do mês.",
+                    'erro' => "{$rotulo} já foi registrada às {$horaExistente} neste dia. Para corrigir um horário já lançado, use o Meu mês.",
                 ]);
             }
 
@@ -637,13 +641,7 @@ class RegistrarController extends Controller
 
     private function removerArquivoFoto(?string $relativo): void
     {
-        if (!$relativo) {
-            return;
-        }
-        $caminho = __DIR__ . '/../../storage/comprovantes/' . $relativo;
-        if (is_file($caminho)) {
-            @unlink($caminho);
-        }
+        (new ComprovanteStorage())->remover($relativo);
     }
 
     public static function proximaBatida(array $registro): ?string
@@ -794,6 +792,15 @@ class RegistrarController extends Controller
     public static function ehUltimoDiaUtilDaSemana(string $data): bool
     {
         return (int) date('N', strtotime($data)) === 5;
+    }
+
+    public static function ehFimDeSemana(string $data): bool
+    {
+        if (!self::dataValida($data)) {
+            return false;
+        }
+
+        return (int) date('N', strtotime($data)) >= 6;
     }
 
     public static function deslocarMes(string $anoMes, int $deltaMeses): string

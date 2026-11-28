@@ -17,6 +17,7 @@ if (!$ehDiaNormal) {
     $rotuloStatusHoje = RegistrarController::ROTULOS_TIPO[$tipoHoje] ?? $tipoHoje;
     $corStatusHoje = match ($tipoHoje) {
         'atestado' => 'bg-sky-400',
+        'ferias' => 'bg-indigo-400',
         'folga' => 'bg-teal-400',
         'feriado' => 'bg-emerald-400',
         'falta' => 'bg-red-400',
@@ -150,7 +151,7 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                     </span>
                     <a
                         href="/jornada/editar?data=<?= urlencode($hoje) ?>"
-                        class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition-colors hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                        class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 px-3 text-xs font-semibold text-zinc-200 transition-colors hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                     >
                         <?= $ehDiaNormal ? 'Ajustar horários' : 'Editar este dia' ?>
                     </a>
@@ -278,7 +279,7 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                     href="/jornada?mes=<?= urlencode($mesAtual) ?>"
                     class="flex items-center justify-between gap-3 border-t border-stone-200/90 px-4 py-3 text-xs font-semibold text-teal-700 transition-colors hover:bg-stone-50 focus:outline-none focus-visible:bg-stone-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 sm:px-5"
                 >
-                    <span>Abrir espelho do mês</span>
+                    <span>Abrir Meu mês</span>
                     <span class="font-mono text-[11px] text-zinc-500"><?= htmlspecialchars($nomeMesRef) ?></span>
                 </a>
             </article>
