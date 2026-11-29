@@ -9,7 +9,12 @@
   Organize sua jornada de trabalho!
 </p>
 
-<img src="public/assets/brand/screenshot.png" alt="O Painel do sistema Jornada">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/assets/brand/screenshot-dark.png">
+    <img src="public/assets/brand/screenshot.png" alt="O Painel do sistema Jornada">
+  </picture>
+</p>
 
 O Jornada mantém um histórico de todos os pontos que você bate durante o dia, com a foto dos comprovantes, para que você possa comparar com o espelho do RH no final do mês.
 
@@ -42,24 +47,13 @@ docker compose -f compose.dev.yaml exec app mariadb -u jornada -pjornada_dev jor
 - **Registrar**: batidas do dia e lançamento de ocorrências.
 - **Meu mês**: calendário operacional e relatório mensal (confronto, impressão e exportação) em abas.
 
+
 ### Leitura com IA
 
 No **Registrar**, ao anexar a foto de um comprovante de ponto, a IA lê a data e o horário impressos na imagem e preenche automaticamente o lançamento.
 
 Em **Meu mês**, você também pode anexar a foto do seu espelho mensal, comprovante de férias, atestado, folga, feriado, falta - a IA entende tudo e te deixa conferir antes de lançar.
 
-### Atualização de bancos existentes
-
-Se o banco já existia antes desta versão, aplique uma vez:
-
-```bash
-docker compose -f compose.dev.yaml exec -T app \
-  mariadb -u jornada -pjornada_dev jornada < docker/db/migrations/20261127_add_tipo_ferias.sql
-docker compose -f compose.dev.yaml exec -T app \
-  mariadb -u jornada -pjornada_dev jornada < docker/db/migrations/002_tema_usuario.sql
-```
-
-Instalações novas já usam o `docker/db/init.sql` atualizado e não precisam desses comandos.
 
 ### Configuração (.env)
 
