@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
 
@@ -11,6 +12,14 @@ class HomeController extends Controller
 {
     public function index(): void
     {
+        if (!Auth::check()) {
+            $this->view('landing/index', [
+                'titulo' => 'Jornada — ponto & auditoria',
+                'exemploPonto' => self::exemploPonto(),
+            ], 'landing');
+            return;
+        }
+
         $pdo = Database::connection();
         $hoje = date('Y-m-d');
         $mesAtual = date('Y-m');
@@ -83,6 +92,32 @@ class HomeController extends Controller
             'semana' => self::montarSemana($todos, $hoje),
             'pendencias' => self::montarPendencias(self::indexarPorData($registrosMes), $mesAtual, $hoje),
         ]);
+    }
+
+    /**
+     * Dia útil usado no cartão de exemplo da landing. Fins de semana mostram
+     * a sexta anterior para não sugerir uma rotina de trabalho no fim de semana.
+     *
+     * @return array{dia: int, dia_semana: string, mes_ano: string}
+     */
+    private static function exemploPonto(): array
+    {
+        $timestamp = strtotime('today') ?: time();
+        $diaSemana = (int) date('w', $timestamp);
+
+        if ($diaSemana === 0) {
+            $timestamp = strtotime('-2 days', $timestamp) ?: $timestamp;
+        } elseif ($diaSemana === 6) {
+            $timestamp = strtotime('-1 day', $timestamp) ?: $timestamp;
+        }
+
+        $diaSemana = (int) date('w', $timestamp);
+
+        return [
+            'dia' => (int) date('j', $timestamp),
+            'dia_semana' => mb_strtolower(RegistrarController::DIAS_SEMANA_COMPLETOS[$diaSemana], 'UTF-8'),
+            'mes_ano' => mb_strtolower(RegistrarController::formatarMesAno(date('Y-m', $timestamp)), 'UTF-8'),
+        ];
     }
 
     private static function indexarPorData(array $registros): array

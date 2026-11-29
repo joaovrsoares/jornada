@@ -42,7 +42,7 @@ if ($caminho !== '/') {
 }
 
 # Rotas acessíveis sem sessão. As demais exigem uma conta autenticada.
-$rotasPublicas = ['/login', '/cadastro'];
+$rotasPublicas = ['/', '/login', '/cadastro'];
 
 if (!in_array($caminho, $rotasPublicas, true) && !Auth::check()) {
     header('Location: /login');
