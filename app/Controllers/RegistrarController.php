@@ -47,12 +47,12 @@ class RegistrarController extends Controller
     ];
 
     public const CLASSES_TIPO = [
-        'normal' => 'bg-stone-100 text-zinc-700 ring-1 ring-inset ring-stone-300/80',
-        'atestado' => 'bg-sky-50 text-sky-800 ring-1 ring-inset ring-sky-600/20',
-        'ferias' => 'bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-600/20',
-        'folga' => 'bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-600/20',
-        'feriado' => 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/20',
-        'falta' => 'bg-red-50 text-red-800 ring-1 ring-inset ring-red-600/20',
+        'normal' => 'badge-tipo badge-tipo-normal',
+        'atestado' => 'badge-tipo badge-tipo-atestado',
+        'ferias' => 'badge-tipo badge-tipo-ferias',
+        'folga' => 'badge-tipo badge-tipo-folga',
+        'feriado' => 'badge-tipo badge-tipo-feriado',
+        'falta' => 'badge-tipo badge-tipo-falta',
     ];
 
     public const CLASSES_TIPO_ESCURO = [
@@ -65,10 +65,10 @@ class RegistrarController extends Controller
     ];
 
     public const CLASSES_COMPROVACAO = [
-        'comprovado' => 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/20',
-        'parcial' => 'bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-600/20',
-        'pendente' => 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/20',
-        'isento' => 'bg-stone-100 text-zinc-500 ring-1 ring-inset ring-stone-300/70',
+        'comprovado' => 'badge-tipo badge-comp-provado',
+        'parcial' => 'badge-tipo badge-comp-parcial',
+        'pendente' => 'badge-tipo badge-comp-pendente',
+        'isento' => 'badge-tipo badge-comp-isento',
     ];
 
     public const CLASSES_COMPROVACAO_ESCURO = [
@@ -719,7 +719,7 @@ class RegistrarController extends Controller
 
         return sprintf(
             '<button type="button" class="group -m-2 inline-flex cursor-pointer items-center rounded-lg p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600" data-comprovante-url="%s" data-comprovante-titulo="%s" title="Ver comprovante de %s">'
-            . '<span class="inline-flex items-center gap-1 rounded-md border border-emerald-200/80 bg-emerald-50/70 px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-emerald-900 transition-colors group-hover:border-emerald-300 group-hover:bg-emerald-100">%s <span class="text-[10px] font-bold text-emerald-600" aria-hidden="true">✓</span></span>'
+            . '<span class="time-comprovante inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums transition-colors">%s <span class="text-[10px] font-bold" aria-hidden="true">✓</span></span>'
             . '</button>',
             htmlspecialchars($url),
             htmlspecialchars($titulo),
@@ -737,6 +737,11 @@ class RegistrarController extends Controller
             'chevron' => ['0 0 20 20', '<path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />'],
             'camera' => ['0 0 20 20', '<path fill-rule="evenodd" d="M1 8a2 2 0 0 1 2-2h.93a2 2 0 0 0 1.664-.89l.812-1.22A2 2 0 0 1 8.07 3h3.86a2 2 0 0 1 1.664.89l.812 1.22A2 2 0 0 0 16.07 6H17a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8Zm13.5 3a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM10 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clip-rule="evenodd" />'],
             'ajustes' => ['0 0 20 20', '<path fill-rule="evenodd" d="M7.84 1.804A1 1 0 0 1 8.82 1h2.36a1 1 0 0 1 .98.804l.331 1.652a6.993 6.993 0 0 1 1.929 1.115l1.598-.54a1 1 0 0 1 1.186.447l1.18 2.044a1 1 0 0 1-.205 1.251l-1.267 1.113a7.047 7.047 0 0 1 0 2.228l1.267 1.113a1 1 0 0 1 .206 1.25l-1.18 2.045a1 1 0 0 1-1.187.447l-1.598-.54a6.993 6.993 0 0 1-1.929 1.115l-.33 1.652a1 1 0 0 1-.98.804H8.82a1 1 0 0 1-.98-.804l-.331-1.652a6.993 6.993 0 0 1-1.929-1.115l-1.598.54a1 1 0 0 1-1.186-.447l-1.18-2.044a1 1 0 0 1 .205-1.251l1.267-1.114a7.05 7.05 0 0 1 0-2.227L1.821 7.773a1 1 0 0 1-.206-1.25l1.18-2.045a1 1 0 0 1 1.187-.447l1.598.54A6.992 6.992 0 0 1 7.51 3.456l.33-1.652ZM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clip-rule="evenodd" />'],
+            'usuario' => ['0 0 20 20', '<path fill-rule="evenodd" d="M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8.5a7 7 0 1 1 14 0 .75.75 0 0 1-.75.75h-12.5A.75.75 0 0 1 3 18.5Z" clip-rule="evenodd" />'],
+            'paleta' => ['0 0 20 20', '<path fill-rule="evenodd" d="M10 18a8 8 0 1 1 0-16c4.42 0 8 3.13 8 7 0 2.2-1.8 4-4 4h-1.2c-.66 0-1.2.54-1.2 1.2 0 .3.11.57.3.8.2.24.3.53.3.85A2.15 2.15 0 0 1 10 18Zm-3.5-8a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm2.5-3.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm4 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm2.5 3.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" clip-rule="evenodd" />'],
+            'escudo' => ['0 0 20 20', '<path fill-rule="evenodd" d="M10 1.5 3.5 4v5.2c0 4.05 2.77 7.72 6.5 8.8 3.73-1.08 6.5-4.75 6.5-8.8V4L10 1.5Zm3.28 6.03a.75.75 0 0 0-1.06-1.06L9 9.69 7.78 8.47a.75.75 0 0 0-1.06 1.06l1.75 1.75a.75.75 0 0 0 1.06 0l3.75-3.75Z" clip-rule="evenodd" />'],
+            'download' => ['0 0 20 20', '<path fill-rule="evenodd" d="M10 2a.75.75 0 0 1 .75.75v8.19l2.72-2.72a.75.75 0 1 1 1.06 1.06l-4 4a.75.75 0 0 1-1.06 0l-4-4a.75.75 0 1 1 1.06-1.06l2.72 2.72V2.75A.75.75 0 0 1 10 2ZM4 12.75a.75.75 0 0 1 .75.75v2.5c0 .41.34.75.75.75h9c.41 0 .75-.34.75-.75v-2.5a.75.75 0 0 1 1.5 0v2.5A2.25 2.25 0 0 1 14.5 18h-9A2.25 2.25 0 0 1 3.25 15.75v-2.5a.75.75 0 0 1 .75-.75Z" clip-rule="evenodd" />'],
+            'info' => ['0 0 20 20', '<path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm1-11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-1 3a.75.75 0 0 1 .75.75v4a.75.75 0 0 1-1.5 0v-4A.75.75 0 0 1 10 10Z" clip-rule="evenodd" />'],
         ];
 
         [$viewBox, $conteudo] = $icones[$nome] ?? ['0 0 20 20', ''];
@@ -1093,14 +1098,14 @@ class RegistrarController extends Controller
     public static function classeBadgeSaldo(?int $saldo): string
     {
         if ($saldo === null) {
-            return 'bg-stone-100 text-zinc-600 ring-1 ring-inset ring-stone-300/80';
+            return 'badge-tipo badge-saldo-neutro';
         }
         if ($saldo > 0) {
-            return 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/20';
+            return 'badge-tipo badge-saldo-positivo';
         }
         if ($saldo < 0) {
-            return 'bg-red-50 text-red-800 ring-1 ring-inset ring-red-600/20';
+            return 'badge-tipo badge-saldo-negativo';
         }
-        return self::CLASSES_TIPO['normal'];
+        return 'badge-tipo badge-saldo-neutro';
     }
 }

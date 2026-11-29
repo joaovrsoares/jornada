@@ -9,11 +9,11 @@ use App\Controllers\RegistrarController;
 
 $tamanho = $estilo === 'tabela' ? 'size-8' : 'size-9';
 $classeEditar = $estilo === 'tabela'
-    ? "inline-flex {$tamanho} items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-teal-50 hover:text-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-    : "inline-flex {$tamanho} items-center justify-center rounded-lg border border-stone-200 bg-white text-zinc-600 transition-colors hover:border-teal-600/40 hover:bg-teal-50 hover:text-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600";
+    ? "inline-flex {$tamanho} items-center justify-center rounded-lg text-muted transition-colors hover:bg-accent-soft hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+    : "inline-flex {$tamanho} items-center justify-center rounded-lg border border-line bg-surface text-ink-soft transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 $classeExcluir = $estilo === 'tabela'
-    ? "inline-flex {$tamanho} cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-red-50 hover:text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-    : "inline-flex {$tamanho} cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white text-zinc-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600";
+    ? "inline-flex {$tamanho} cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger-soft hover:text-danger-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-danger"
+    : "inline-flex {$tamanho} cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink-soft transition-colors hover:border-danger-line hover:bg-danger-soft hover:text-danger-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-danger";
 
 $dataBr = date('d/m/Y', strtotime((string) $item['data']));
 ?>

@@ -7,11 +7,13 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
+use App\Services\CategoriasAjustes;
+use App\Services\Tema;
 
 class ConfiguracoesController extends Controller
 {
     /**
-     * @return array{id: int, nome: string, sobrenome: string, nome_completo: string, email: ?string, carga_diaria_minutos: int, tolerancia_minutos: int}
+     * @return array{id: int, nome: string, sobrenome: string, nome_completo: string, email: ?string, carga_diaria_minutos: int, tolerancia_minutos: int, tema: string}
      */
     public static function obterUsuario(): array
     {
@@ -28,6 +30,7 @@ class ConfiguracoesController extends Controller
             'email' => $usuario['email'] ?? null,
             'carga_diaria_minutos' => (int) ($usuario['carga_diaria_minutos'] ?? 480),
             'tolerancia_minutos' => (int) ($usuario['tolerancia_minutos'] ?? 10),
+            'tema' => Tema::normalizar($usuario['tema'] ?? null),
         ];
     }
 
@@ -36,14 +39,18 @@ class ConfiguracoesController extends Controller
         $usuario = self::obterUsuario();
         $minutos = $usuario['carga_diaria_minutos'];
 
+        $categoria = CategoriasAjustes::normalizar($_GET['categoria'] ?? null);
+
         $this->view('configuracoes/index', [
             'titulo' => 'Ajustes',
+            'categoria' => $categoria,
             'nome' => $usuario['nome'],
             'sobrenome' => $usuario['sobrenome'],
             'nomeCompleto' => $usuario['nome_completo'],
             'email' => $usuario['email'],
             'cargaHoraria' => RegistrarController::formatarHora($minutos),
             'tolerancia' => $usuario['tolerancia_minutos'],
+            'tema' => $usuario['tema'],
         ]);
     }
 
@@ -61,12 +68,12 @@ class ConfiguracoesController extends Controller
         }
 
         if ($nome === '' || $sobrenome === '') {
-            $this->redirect('/configuracoes', ['erro' => 'Informe seu nome e sobrenome.']);
+            $this->redirecionarCategoria(CategoriasAjustes::PERFIL, ['erro' => 'Informe seu nome e sobrenome.']);
             return;
         }
 
         if (strlen($nome) > 100 || strlen($sobrenome) > 100) {
-            $this->redirect('/configuracoes', ['erro' => 'Nome e sobrenome devem ter no máximo 100 caracteres.']);
+            $this->redirecionarCategoria(CategoriasAjustes::PERFIL, ['erro' => 'Nome e sobrenome devem ter no máximo 100 caracteres.']);
             return;
         }
 
@@ -83,7 +90,30 @@ class ConfiguracoesController extends Controller
             'id' => $usuarioId,
         ]);
 
-        $this->redirect('/configuracoes', ['salvo' => true]);
+        $this->redirecionarCategoria(CategoriasAjustes::PERFIL, ['salvo' => true]);
+    }
+
+    public function alterarTema(): void
+    {
+        $usuarioId = Auth::id();
+
+        if ($usuarioId === null) {
+            $this->redirect('/login');
+            return;
+        }
+
+        $tema = Tema::normalizar($_POST['tema'] ?? null);
+
+        Database::connection()
+            ->prepare('UPDATE usuarios SET tema = :tema WHERE id = :id')
+            ->execute(['tema' => $tema, 'id' => $usuarioId]);
+
+        $this->redirecionarCategoria(CategoriasAjustes::APARENCIA, ['tema_salvo' => true]);
+    }
+
+    private function redirecionarCategoria(string $categoria, array $flash = []): void
+    {
+        $this->redirect(CategoriasAjustes::url($categoria), $flash);
     }
 
     public function alterarSenha(): void
@@ -106,22 +136,22 @@ class ConfiguracoesController extends Controller
         $hashAtual = $stmt->fetchColumn();
 
         if (!is_string($hashAtual) || !password_verify($atual, $hashAtual)) {
-            $this->redirect('/configuracoes', ['erro' => 'A senha atual não confere.']);
+            $this->redirecionarCategoria(CategoriasAjustes::SEGURANCA, ['erro' => 'A senha atual não confere.']);
             return;
         }
 
         if (strlen($nova) < 8) {
-            $this->redirect('/configuracoes', ['erro' => 'A nova senha deve ter pelo menos 8 caracteres.']);
+            $this->redirecionarCategoria(CategoriasAjustes::SEGURANCA, ['erro' => 'A nova senha deve ter pelo menos 8 caracteres.']);
             return;
         }
 
         if ($nova !== $confirmacao) {
-            $this->redirect('/configuracoes', ['erro' => 'A confirmação da nova senha não confere.']);
+            $this->redirecionarCategoria(CategoriasAjustes::SEGURANCA, ['erro' => 'A confirmação da nova senha não confere.']);
             return;
         }
 
         if ($nova === $atual) {
-            $this->redirect('/configuracoes', ['erro' => 'A nova senha precisa ser diferente da atual.']);
+            $this->redirecionarCategoria(CategoriasAjustes::SEGURANCA, ['erro' => 'A nova senha precisa ser diferente da atual.']);
             return;
         }
 
@@ -135,6 +165,6 @@ class ConfiguracoesController extends Controller
         // Renova o id de sessão após alterar uma credencial.
         session_regenerate_id(true);
 
-        $this->redirect('/configuracoes', ['senha_alterada' => true]);
+        $this->redirecionarCategoria(CategoriasAjustes::SEGURANCA, ['senha_alterada' => true]);
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Services\Tema;
+
 /**
  * Autenticação por sessão.
  *
@@ -34,7 +36,7 @@ final class Auth
     }
 
     /**
-     * @return array{id: int, nome: string, sobrenome: string, nome_completo: string, email: ?string, carga_diaria_minutos: int, tolerancia_minutos: int}|null
+     * @return array{id: int, nome: string, sobrenome: string, nome_completo: string, email: ?string, carga_diaria_minutos: int, tolerancia_minutos: int, tema: string}|null
      */
     public static function usuario(): ?array
     {
@@ -166,7 +168,7 @@ final class Auth
         }
 
         $stmt = Database::connection()->prepare(
-            'SELECT id, nome, sobrenome, email, carga_diaria_minutos, tolerancia_minutos
+            'SELECT id, nome, sobrenome, email, carga_diaria_minutos, tolerancia_minutos, tema
              FROM usuarios
              WHERE id = :id
              LIMIT 1'
@@ -191,6 +193,7 @@ final class Auth
             'email' => $usuario['email'] !== null ? (string) $usuario['email'] : null,
             'carga_diaria_minutos' => (int) $usuario['carga_diaria_minutos'],
             'tolerancia_minutos' => (int) $usuario['tolerancia_minutos'],
+            'tema' => Tema::normalizar($usuario['tema'] ?? null),
         ];
     }
 }

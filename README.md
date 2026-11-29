@@ -48,6 +48,19 @@ No **Registrar**, ao anexar a foto de um comprovante de ponto, a IA lê a data e
 
 Em **Meu mês**, você também pode anexar a foto do seu espelho mensal, comprovante de férias, atestado, folga, feriado, falta - a IA entende tudo e te deixa conferir antes de lançar.
 
+### Atualização de bancos existentes
+
+Se o banco já existia antes desta versão, aplique uma vez:
+
+```bash
+docker compose -f compose.dev.yaml exec -T app \
+  mariadb -u jornada -pjornada_dev jornada < docker/db/migrations/20261127_add_tipo_ferias.sql
+docker compose -f compose.dev.yaml exec -T app \
+  mariadb -u jornada -pjornada_dev jornada < docker/db/migrations/002_tema_usuario.sql
+```
+
+Instalações novas já usam o `docker/db/init.sql` atualizado e não precisam desses comandos.
+
 ### Configuração (.env)
 
 O sistema lê **somente** `.env.local`. Copie o modelo e preencha os valores básicos:

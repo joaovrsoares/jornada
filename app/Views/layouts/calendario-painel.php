@@ -1,6 +1,6 @@
 <div
     id="painel-calendario"
-    class="mt-4 hidden rounded-2xl border border-zinc-700/90 bg-zinc-950 p-4 text-white shadow-xl"
+    class="mt-4 hidden rounded-2xl border border-inverse-line bg-inverse-strong p-4 text-white shadow-xl"
     aria-label="Calendário"
 >
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -8,7 +8,7 @@
             <button
                 type="button"
                 id="cal-mes-anterior"
-                class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 font-mono text-sm font-bold text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
+                class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-inverse-line bg-inverse font-mono text-sm font-bold text-inverse-muted transition-colors hover:border-inverse-line hover:bg-inverse-soft hover:text-white"
                 aria-label="Mês anterior"
             >
                 ‹
@@ -17,7 +17,7 @@
             <button
                 type="button"
                 id="cal-proximo-mes"
-                class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 font-mono text-sm font-bold text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
+                class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-inverse-line bg-inverse font-mono text-sm font-bold text-inverse-muted transition-colors hover:border-inverse-line hover:bg-inverse-soft hover:text-white"
                 aria-label="Próximo mês"
             >
                 ›
@@ -33,9 +33,9 @@
         </button>
     </div>
 
-    <div id="cal-grade-meses" class="mb-3.5 grid grid-cols-6 gap-1 border-b border-zinc-800/90 pb-3 sm:grid-cols-12"></div>
+    <div id="cal-grade-meses" class="mb-3.5 grid grid-cols-6 gap-1 border-b border-inverse-line pb-3 sm:grid-cols-12"></div>
 
-    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-zinc-500">
+    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted">
         <span>Dom</span>
         <span>Seg</span>
         <span>Ter</span>
@@ -47,18 +47,18 @@
 
     <div id="cal-grade" class="mt-1.5 grid grid-cols-7 gap-1"></div>
 
-    <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/90 pt-3 text-[11px] text-zinc-400">
+    <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-inverse-line pt-3 text-[11px] text-faint">
         <div class="flex flex-wrap items-center gap-3">
             <span class="inline-flex items-center gap-1.5">
-                <span class="size-2 rounded-full bg-emerald-400"></span>
+                <span class="size-2 rounded-full bg-success"></span>
                 <span>Dia completo</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
-                <span class="size-2 rounded-full bg-amber-400"></span>
+                <span class="size-2 rounded-full bg-warning"></span>
                 <span>Em aberto</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
-                <span class="size-2 rounded-full bg-sky-400"></span>
+                <span class="size-2 rounded-full bg-info"></span>
                 <span>Folga / Feriado / Atest.</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
@@ -66,6 +66,6 @@
                 <span>Falta</span>
             </span>
         </div>
-        <span id="cal-dica" class="text-[11px] text-zinc-500"></span>
+        <span id="cal-dica" class="text-[11px] text-muted"></span>
     </div>
 </div>

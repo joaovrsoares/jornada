@@ -53,3 +53,291 @@ textarea {
         text-align: left;
     }
 }
+
+/* ============================================================
+   Tema claro / escuro
+   ============================================================ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+    --color-canvas: var(--app-canvas);
+    --color-surface: var(--app-surface);
+    --color-surface-muted: var(--app-surface-muted);
+    --color-surface-raised: var(--app-surface-raised);
+    --color-line: var(--app-line);
+    --color-line-strong: var(--app-line-strong);
+    --color-ink: var(--app-ink);
+    --color-ink-soft: var(--app-ink-soft);
+    --color-muted: var(--app-muted);
+    --color-faint: var(--app-faint);
+    --color-accent: var(--app-accent);
+    --color-accent-hover: var(--app-accent-hover);
+    --color-accent-soft: var(--app-accent-soft);
+    --color-accent-inverse: var(--app-accent-inverse);
+    --color-accent-inverse-soft: var(--app-accent-inverse-soft);
+    --color-on-accent: var(--app-on-accent);
+    --color-inverse: var(--app-inverse);
+    --color-inverse-strong: var(--app-inverse-strong);
+    --color-inverse-soft: var(--app-inverse-soft);
+    --color-inverse-line: var(--app-inverse-line);
+    --color-inverse-ink: var(--app-inverse-ink);
+    --color-inverse-muted: var(--app-inverse-muted);
+    --color-success: var(--app-success);
+    --color-success-soft: var(--app-success-soft);
+    --color-success-line: var(--app-success-line);
+    --color-success-ink: var(--app-success-ink);
+    --color-danger: var(--app-danger);
+    --color-danger-soft: var(--app-danger-soft);
+    --color-danger-line: var(--app-danger-line);
+    --color-danger-ink: var(--app-danger-ink);
+    --color-warning: var(--app-warning);
+    --color-warning-soft: var(--app-warning-soft);
+    --color-warning-line: var(--app-warning-line);
+    --color-warning-ink: var(--app-warning-ink);
+    --color-info: var(--app-info);
+    --color-info-soft: var(--app-info-soft);
+    --color-info-line: var(--app-info-line);
+    --color-info-ink: var(--app-info-ink);
+    --color-indigo: var(--app-indigo);
+    --color-indigo-soft: var(--app-indigo-soft);
+    --color-indigo-line: var(--app-indigo-line);
+    --color-indigo-ink: var(--app-indigo-ink);
+}
+
+:root {
+    color-scheme: light;
+    --app-canvas: #f5f5f4;
+    --app-surface: #ffffff;
+    --app-surface-muted: #fafaf9;
+    --app-surface-raised: #ffffff;
+    --app-line: #e7e5e4;
+    --app-line-strong: #d6d3d1;
+    --app-ink: #18181b;
+    --app-ink-soft: #3f3f46;
+    --app-muted: #52525b;
+    --app-faint: #71717a;
+    --app-accent: #0f766e;
+    --app-accent-hover: #115e59;
+    --app-accent-soft: #f0fdfa;
+    --app-accent-inverse: #5eead4;
+    --app-accent-inverse-soft: #042f2e;
+    --app-on-accent: #ffffff;
+    --app-inverse: #18181b;
+    --app-inverse-strong: #09090b;
+    --app-inverse-soft: #27272a;
+    --app-inverse-line: #3f3f46;
+    --app-inverse-ink: #fafafa;
+    --app-inverse-muted: #a1a1aa;
+    --app-success: #10b981;
+    --app-success-soft: #ecfdf5;
+    --app-success-line: #a7f3d0;
+    --app-success-ink: #065f46;
+    --app-danger: #dc2626;
+    --app-danger-soft: #fef2f2;
+    --app-danger-line: #fecaca;
+    --app-danger-ink: #991b1b;
+    --app-warning: #f59e0b;
+    --app-warning-soft: #fffbeb;
+    --app-warning-line: #fde68a;
+    --app-warning-ink: #92400e;
+    --app-info: #0284c7;
+    --app-info-soft: #f0f9ff;
+    --app-info-line: #bae6fd;
+    --app-info-ink: #075985;
+    --app-indigo: #6366f1;
+    --app-indigo-soft: #eef2ff;
+    --app-indigo-line: #c7d2fe;
+    --app-indigo-ink: #3730a3;
+    --app-shadow-card: 0 1px 2px rgb(24 24 27 / 0.06);
+}
+
+.dark {
+    color-scheme: dark;
+    --app-canvas: #09090b;
+    --app-surface: #18181b;
+    --app-surface-muted: #111113;
+    --app-surface-raised: #27272a;
+    --app-line: #27272a;
+    --app-line-strong: #3f3f46;
+    --app-ink: #fafafa;
+    --app-ink-soft: #d4d4d8;
+    --app-muted: #a1a1aa;
+    --app-faint: #71717a;
+    --app-accent: #2dd4bf;
+    --app-accent-hover: #5eead4;
+    --app-accent-soft: #042f2e;
+    --app-accent-inverse: #5eead4;
+    --app-accent-inverse-soft: #042f2e;
+    --app-on-accent: #042f2e;
+    --app-inverse: #1f1f23;
+    --app-inverse-strong: #111113;
+    --app-inverse-soft: #27272a;
+    --app-inverse-line: #3f3f46;
+    --app-inverse-ink: #fafafa;
+    --app-inverse-muted: #a1a1aa;
+    --app-success: #34d399;
+    --app-success-soft: #052e2b;
+    --app-success-line: #065f46;
+    --app-success-ink: #6ee7b7;
+    --app-danger: #f87171;
+    --app-danger-soft: #3f1212;
+    --app-danger-line: #7f1d1d;
+    --app-danger-ink: #fca5a5;
+    --app-warning: #fbbf24;
+    --app-warning-soft: #3b2606;
+    --app-warning-line: #92400e;
+    --app-warning-ink: #fcd34d;
+    --app-info: #38bdf8;
+    --app-info-soft: #082f49;
+    --app-info-line: #075985;
+    --app-info-ink: #7dd3fc;
+    --app-indigo: #818cf8;
+    --app-indigo-soft: #1e1b4b;
+    --app-indigo-line: #3730a3;
+    --app-indigo-ink: #a5b4fc;
+    --app-shadow-card: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+@layer components {
+    .app-card {
+        background-color: var(--app-surface);
+        border-color: var(--app-line);
+        box-shadow: var(--app-shadow-card);
+    }
+
+    .app-input {
+        @apply mt-1.5 block w-full rounded-xl border px-3.5 py-2.5 text-sm text-ink shadow-2xs transition-colors focus:outline-none;
+        background-color: var(--app-surface);
+        border-color: var(--app-line-strong);
+    }
+
+    .app-input::placeholder {
+        color: var(--app-faint);
+    }
+
+    .app-input:focus {
+        border-color: var(--app-accent);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 15%, transparent);
+    }
+
+    .badge-tipo {
+        @apply inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset;
+    }
+
+    .badge-tipo-normal { background: var(--app-surface-muted); color: var(--app-ink-soft); --tw-ring-color: var(--app-line-strong); }
+    .badge-tipo-atestado { background: var(--app-info-soft); color: var(--app-info-ink); --tw-ring-color: var(--app-info-line); }
+    .badge-tipo-ferias { background: var(--app-indigo-soft); color: var(--app-indigo-ink); --tw-ring-color: var(--app-indigo-line); }
+    .badge-tipo-folga { background: var(--app-accent-soft); color: var(--app-accent); --tw-ring-color: color-mix(in srgb, var(--app-accent) 35%, transparent); }
+    .badge-tipo-feriado { background: var(--app-success-soft); color: var(--app-success-ink); --tw-ring-color: var(--app-success-line); }
+    .badge-tipo-falta { background: var(--app-danger-soft); color: var(--app-danger-ink); --tw-ring-color: var(--app-danger-line); }
+
+    .badge-comp-provado { background: var(--app-success-soft); color: var(--app-success-ink); --tw-ring-color: var(--app-success-line); }
+    .badge-comp-parcial { background: var(--app-accent-soft); color: var(--app-accent); --tw-ring-color: color-mix(in srgb, var(--app-accent) 35%, transparent); }
+    .badge-comp-pendente { background: var(--app-warning-soft); color: var(--app-warning-ink); --tw-ring-color: var(--app-warning-line); }
+    .badge-comp-isento { background: var(--app-surface-muted); color: var(--app-muted); --tw-ring-color: var(--app-line); }
+
+    .badge-saldo-positivo { background: var(--app-success-soft); color: var(--app-success-ink); --tw-ring-color: var(--app-success-line); }
+    .badge-saldo-negativo { background: var(--app-danger-soft); color: var(--app-danger-ink); --tw-ring-color: var(--app-danger-line); }
+    .badge-saldo-neutro { background: var(--app-surface-muted); color: var(--app-ink-soft); --tw-ring-color: var(--app-line-strong); }
+
+    .time-comprovante {
+        background: var(--app-success-soft);
+        color: var(--app-success-ink);
+        border-color: var(--app-success-line);
+    }
+
+    .time-comprovante:hover {
+        background: color-mix(in srgb, var(--app-success-soft) 75%, var(--app-success-line));
+    }
+}
+
+@media print {
+    :root,
+    html.dark {
+        color-scheme: light;
+        --app-canvas: #ffffff;
+        --app-surface: #ffffff;
+        --app-surface-muted: #fafaf9;
+        --app-surface-raised: #ffffff;
+        --app-line: #e7e5e4;
+        --app-line-strong: #d6d3d1;
+        --app-ink: #18181b;
+        --app-ink-soft: #3f3f46;
+        --app-muted: #52525b;
+        --app-faint: #71717a;
+        --app-accent: #0f766e;
+        --app-accent-hover: #115e59;
+        --app-accent-soft: #f0fdfa;
+        --app-on-accent: #ffffff;
+    }
+}
+
+/* Contraste correto dos textos neutros dentro dos cards inversos. */
+.bg-inverse .text-ink-soft,
+.bg-inverse-strong .text-ink-soft,
+.bg-inverse .text-muted,
+.bg-inverse-strong .text-muted,
+.bg-inverse .text-faint,
+.bg-inverse-strong .text-faint {
+    color: var(--app-inverse-muted);
+}
+
+.bg-inverse .border-line,
+.bg-inverse-strong .border-line,
+.bg-inverse .divide-line > :not(:last-child),
+.bg-inverse-strong .divide-line > :not(:last-child) {
+    border-color: var(--app-inverse-line);
+}
+
+.bg-inverse .text-accent,
+.bg-inverse-strong .text-accent {
+    color: var(--app-accent-inverse);
+}
+
+/* O nome curto "Jornada" prevalece quando aberto como PWA instalado. */
+@media (display-mode: standalone) {
+    .pwa-tagline {
+        display: none;
+    }
+}
+
+html.pwa-standalone .pwa-tagline {
+    display: none;
+}
+
+/*
+ * Superfícies translúcidas para navegação e overlays.
+ * O fallback mantém o fundo opaco quando backdrop-filter não existe.
+ */
+@layer components {
+    .app-glass {
+        background-color: var(--app-surface);
+    }
+
+    @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+        .app-glass {
+            background-color: color-mix(in srgb, var(--app-surface) 85%, transparent);
+            -webkit-backdrop-filter: blur(18px) saturate(145%);
+            backdrop-filter: blur(18px) saturate(145%);
+        }
+    }
+}
+
+@media print {
+    .app-glass {
+        background-color: var(--app-surface);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+/*
+ * iPhone/iPad: reserva um pequeno espaço abaixo da navegação móvel para
+ * compensar a barra/indicador inferior do iOS. Em outros aparelhos o
+ * safe-area é zero e a navbar permanece como estava.
+ */
+@supports (-webkit-touch-callout: none) {
+    .nav-mobile {
+        padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+}

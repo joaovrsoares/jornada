@@ -49,4 +49,5 @@ $router->post('/ia/descartar', [IaImportacaoController::class, 'descartar']);
 
 $router->get('/configuracoes', [ConfiguracoesController::class, 'index']);
 $router->post('/configuracoes', [ConfiguracoesController::class, 'salvar']);
+$router->post('/configuracoes/tema', [ConfiguracoesController::class, 'alterarTema']);
 $router->post('/configuracoes/senha', [ConfiguracoesController::class, 'alterarSenha']);

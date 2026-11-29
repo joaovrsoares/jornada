@@ -341,8 +341,8 @@ document.querySelectorAll('input[type="file"][data-comprimir]').forEach((input) 
         const definirStatus = (mensagem, erro = false) => {
             if (!statusEl) return;
             statusEl.textContent = mensagem;
-            statusEl.classList.toggle('text-red-600', erro);
-            statusEl.classList.toggle('text-zinc-500', !erro);
+            statusEl.classList.toggle('text-danger-ink', erro);
+            statusEl.classList.toggle('text-muted', !erro);
         };
 
         try {
@@ -538,25 +538,25 @@ if (painelConfronto) {
         const valorEmpresa = lerMinutos(inputEl.value);
         if (inputEl.value.trim() === '') {
             saidaEl.textContent = '';
-            saidaEl.className = `${classeBaseResultado} text-zinc-500`;
+            saidaEl.className = `${classeBaseResultado} text-muted`;
             return;
         }
         if (valorEmpresa === null) {
             saidaEl.textContent = 'Formato inválido (use HH:MM, ex.: 160:00 ou -01:15)';
-            saidaEl.className = `${classeBaseResultado} text-red-700`;
+            saidaEl.className = `${classeBaseResultado} text-danger-ink`;
             return;
         }
 
         const dif = valorEmpresa - valorMeu;
         if (dif === 0) {
             saidaEl.textContent = '✓ Confere exatamente com o seu controle';
-            saidaEl.className = `${classeBaseResultado} text-emerald-700`;
+            saidaEl.className = `${classeBaseResultado} text-success-ink`;
         } else if (dif < 0) {
             saidaEl.textContent = `Divergência: empresa contou ${formatarMin(dif)} a menos que o seu registro`;
-            saidaEl.className = `${classeBaseResultado} text-red-700`;
+            saidaEl.className = `${classeBaseResultado} text-danger-ink`;
         } else {
             saidaEl.textContent = `Divergência: empresa contou ${formatarMin(dif)} a mais que o seu registro`;
-            saidaEl.className = `${classeBaseResultado} text-emerald-700`;
+            saidaEl.className = `${classeBaseResultado} text-success-ink`;
         }
     };
 

@@ -1,5 +1,5 @@
 /* Service worker do Jornada (PWA). */
-const VERSAO = 'jornada-pwa-v1';
+const VERSAO = 'jornada-pwa-v13';
 const CACHE_ESTATICO = `${VERSAO}-estatico`;
 const PAGINA_OFFLINE = '/offline.html';
 
@@ -8,9 +8,10 @@ const PRECACHE = [
     '/assets/css/app.css',
     '/assets/js/app.js',
     '/assets/js/pwa.js',
+    '/assets/js/tema.js',
     '/assets/brand/logo-jornada-mark.svg',
-    '/assets/brand/app-icon-192.png',
-    '/assets/brand/app-icon-512.png',
+    '/assets/brand/app-icon-192.png?v=20261129',
+    '/assets/brand/app-icon-512.png?v=20261129',
     '/assets/brand/favicon.ico',
     '/assets/brand/favicon.svg',
 ];

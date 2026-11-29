@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#18181b">
+    <meta name="theme-color" content="#f5f5f4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
     <title>Sem conexão — Jornada</title>
     <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
     <style>
@@ -100,6 +101,38 @@
             outline-offset: 2px;
         }
 
+        @media (prefers-color-scheme: dark) {
+            :root {
+                color-scheme: dark;
+            }
+
+            body {
+                background: #09090b;
+                color: #fafafa;
+            }
+
+            main {
+                background: #18181b;
+                border-color: #27272a;
+                box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+            }
+
+            .marca,
+            p,
+            small {
+                color: #a1a1aa;
+            }
+
+            button {
+                background: #2dd4bf;
+                color: #042f2e;
+            }
+
+            button:hover {
+                background: #5eead4;
+            }
+        }
+
         small {
             display: block;
             margin-top: 1.25rem;
@@ -110,8 +143,8 @@
 </head>
 <body>
     <main>
-        <img src="/assets/brand/app-icon-192.png" alt="" width="72" height="72">
-        <span class="marca"><span class="ponto" aria-hidden="true"></span> JORNADA · PONTO &amp; AUDITORIA</span>
+        <img src="/assets/brand/app-icon-192.png?v=20261129" alt="" width="72" height="72">
+        <span class="marca"><span class="ponto" aria-hidden="true"></span> JORNADA</span>
         <h1>Você está offline</h1>
         <p>Não foi possível conectar. Seus registros continuam salvos; verifique a internet e tente novamente.</p>
         <button type="button" onclick="window.location.reload()">Tentar novamente</button>

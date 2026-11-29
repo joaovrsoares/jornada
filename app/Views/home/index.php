@@ -16,30 +16,30 @@ $saidaAberta = $ehDiaNormal && $proximaBatida !== null;
 if (!$ehDiaNormal) {
     $rotuloStatusHoje = RegistrarController::ROTULOS_TIPO[$tipoHoje] ?? $tipoHoje;
     $corStatusHoje = match ($tipoHoje) {
-        'atestado' => 'bg-sky-400',
-        'ferias' => 'bg-indigo-400',
+        'atestado' => 'bg-info',
+        'ferias' => 'bg-indigo',
         'folga' => 'bg-teal-400',
-        'feriado' => 'bg-emerald-400',
+        'feriado' => 'bg-success',
         'falta' => 'bg-red-400',
-        default => 'bg-stone-300',
+        default => 'bg-line-strong',
     };
 } elseif ($statusHoje['batidas'] === 0) {
     $rotuloStatusHoje = 'Sem batidas';
-    $corStatusHoje = 'bg-amber-400';
+    $corStatusHoje = 'bg-warning';
 } else {
     $rotuloStatusHoje = $statusHoje['rotulo'];
     $corStatusHoje = match ($statusHoje['status']) {
-        'comprovado' => 'bg-emerald-400',
+        'comprovado' => 'bg-success',
         'parcial' => 'bg-teal-400',
-        'pendente' => 'bg-amber-400',
-        default => 'bg-stone-300',
+        'pendente' => 'bg-warning',
+        default => 'bg-line-strong',
     };
 }
 
 // O card do dia fica sobre fundo escuro: usa a paleta do calendário e do modal.
 $classeSaldoMes = $saldoMes > 0
-    ? 'text-emerald-400'
-    : ($saldoMes < 0 ? 'text-red-600' : 'text-white');
+    ? 'text-success'
+    : ($saldoMes < 0 ? 'text-danger' : 'text-white');
 
 // Linha de orientação do dia: compensação de débito, saída prevista ou fechamento.
 $compensacao = $assistente['compensacao'] ?? null;
@@ -84,12 +84,12 @@ if ($ehDiaNormal && $ehDiaUtil) {
 $totalPendencias = count($pendencias['em_aberto']) + count($pendencias['sem_foto']) + count($pendencias['faltas']);
 
 $estadosSemana = [
-    'concluido' => ['rotulo' => 'Concluído', 'ponto' => 'bg-emerald-500', 'texto' => 'text-zinc-700'],
-    'andamento' => ['rotulo' => 'Em aberto', 'ponto' => 'bg-amber-500', 'texto' => 'text-amber-800'],
-    'ocorrencia' => ['rotulo' => 'Ocorrência', 'ponto' => 'bg-sky-500', 'texto' => 'text-sky-800'],
-    'falta' => ['rotulo' => 'Sem lançamento', 'ponto' => 'bg-red-500', 'texto' => 'text-red-700'],
-    'sem_lancamento' => ['rotulo' => 'Sem batidas', 'ponto' => 'bg-amber-500', 'texto' => 'text-amber-800'],
-    'futuro' => ['rotulo' => 'Previsto', 'ponto' => 'bg-stone-300', 'texto' => 'text-zinc-400'],
+    'concluido' => ['rotulo' => 'Concluído', 'ponto' => 'bg-success', 'texto' => 'text-ink-soft'],
+    'andamento' => ['rotulo' => 'Em aberto', 'ponto' => 'bg-warning', 'texto' => 'text-warning-ink'],
+    'ocorrencia' => ['rotulo' => 'Ocorrência', 'ponto' => 'bg-info', 'texto' => 'text-info-ink'],
+    'falta' => ['rotulo' => 'Sem lançamento', 'ponto' => 'bg-danger', 'texto' => 'text-danger-ink'],
+    'sem_lancamento' => ['rotulo' => 'Sem batidas', 'ponto' => 'bg-warning', 'texto' => 'text-warning-ink'],
+    'futuro' => ['rotulo' => 'Previsto', 'ponto' => 'bg-line-strong', 'texto' => 'text-faint'],
 ];
 
 $linhaPendencia = static function (string $data, string $detalhe, string $url): string {
@@ -97,61 +97,61 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
     $diaSemana = RegistrarController::DIAS_SEMANA[(int) date('w', $ts)];
 
     return '<li>'
-        . '<a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '" class="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-stone-50 focus:outline-none focus-visible:bg-stone-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600">'
+        . '<a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '" class="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-muted focus:outline-none focus-visible:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">'
         . '<span class="flex min-w-0 flex-wrap items-baseline gap-x-2">'
-        . '<span class="font-mono text-xs font-semibold text-zinc-900 tabular-nums">' . date('d/m', $ts) . '</span>'
-        . '<span class="text-xs text-zinc-500">' . $diaSemana . '</span>'
-        . '<span class="text-xs text-zinc-600">' . htmlspecialchars($detalhe, ENT_QUOTES, 'UTF-8') . '</span>'
+        . '<span class="font-mono text-xs font-semibold text-ink tabular-nums">' . date('d/m', $ts) . '</span>'
+        . '<span class="text-xs text-muted">' . $diaSemana . '</span>'
+        . '<span class="text-xs text-ink-soft">' . htmlspecialchars($detalhe, ENT_QUOTES, 'UTF-8') . '</span>'
         . '</span>'
-        . '<span class="shrink-0 text-xs font-semibold text-teal-700 underline decoration-teal-700/30 underline-offset-2">Corrigir</span>'
+        . '<span class="shrink-0 text-xs font-semibold text-accent underline decoration-teal-700/30 underline-offset-2">Corrigir</span>'
         . '</a>'
         . '</li>';
 };
 ?>
 <section class="space-y-5">
     <?php if (!empty($erro)): ?>
-        <p role="alert" class="rounded-xl border border-red-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-900 shadow-2xs">
+        <p role="alert" class="rounded-xl border border-danger-line border-l-4 border-l-danger bg-danger-soft px-4 py-3.5 text-sm font-medium text-danger-ink shadow-2xs">
             <?= htmlspecialchars($erro) ?>
         </p>
     <?php endif; ?>
 
-    <article class="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 text-white shadow-md">
-        <div class="grid grid-cols-1 divide-y bg-zinc-950 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-            <div class="border-zinc-800 px-5 py-4 sm:px-6">
-                <span class="block text-[11px] font-medium text-zinc-400">Saldo do mês</span>
+    <article class="overflow-hidden rounded-2xl border border-inverse-line bg-inverse text-white shadow-md">
+        <div class="grid grid-cols-1 divide-y bg-inverse-strong sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            <div class="border-inverse-line px-5 py-4 sm:px-6">
+                <span class="block text-[11px] font-medium text-faint">Saldo do mês</span>
                 <p class="mt-0.5 font-mono text-2xl font-bold tracking-tight tabular-nums <?= $classeSaldoMes ?>">
                     <?= RegistrarController::formatarMinutos($saldoMes, true) ?>
                 </p>
-                <small class="mt-0.5 block text-[11px] text-zinc-500">Soma dos dias de <?= htmlspecialchars($nomeMesRef) ?></small>
+                <small class="mt-0.5 block text-[11px] text-muted">Soma dos dias de <?= htmlspecialchars($nomeMesRef) ?></small>
             </div>
 
-            <div class="border-zinc-800 px-5 py-4 sm:px-6">
-                <span class="block text-[11px] font-medium text-zinc-400">Horas no mês</span>
+            <div class="border-inverse-line px-5 py-4 sm:px-6">
+                <span class="block text-[11px] font-medium text-faint">Horas no mês</span>
                 <p class="mt-0.5 font-mono text-2xl font-bold tracking-tight text-white tabular-nums">
                     <?= RegistrarController::formatarMinutos($minutosMes) ?>
                 </p>
-                <small class="mt-0.5 block text-[11px] text-zinc-500">
+                <small class="mt-0.5 block text-[11px] text-muted">
                     <?= $diasMes ?> <?= $diasMes === 1 ? 'dia contabilizado' : 'dias contabilizados' ?>
                 </small>
             </div>
         </div>
 
-        <div class="border-t border-zinc-800 px-5 py-4 sm:px-6">
+        <div class="border-t border-inverse-line px-5 py-4 sm:px-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex flex-wrap items-baseline gap-x-2">
                     <span class="font-mono text-xs font-medium tracking-wide text-teal-400">HOJE</span>
                     <strong class="font-mono text-lg font-bold text-white tabular-nums"><?= date('d/m/Y', $tsHoje) ?></strong>
-                    <span class="text-sm text-zinc-400"><?= $diaSemanaHoje ?></span>
+                    <span class="text-sm text-faint"><?= $diaSemanaHoje ?></span>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="inline-flex items-center gap-2 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-200 ring-1 ring-inset ring-zinc-700">
+                    <span class="inline-flex items-center gap-2 rounded-lg bg-inverse-soft px-2.5 py-1 text-xs font-semibold text-inverse-ink ring-1 ring-inset ring-inverse-line">
                         <span class="size-1.5 rounded-full <?= $corStatusHoje ?>" aria-hidden="true"></span>
                         <?= htmlspecialchars($rotuloStatusHoje) ?>
                     </span>
                     <a
                         href="/jornada/editar?data=<?= urlencode($hoje) ?>"
-                        class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 px-3 text-xs font-semibold text-zinc-200 transition-colors hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                        class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-inverse-line bg-inverse-soft px-3 text-xs font-semibold text-inverse-ink transition-colors hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                     >
                         <?= $ehDiaNormal ? 'Ajustar horários' : 'Editar este dia' ?>
                     </a>
@@ -163,9 +163,9 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                     $valor = RegistrarController::horaCurta($registroHoje[$campo] ?? null) ?: null;
                     $ehProxima = $ehDiaNormal && $proximaBatida === $campo;
                 ?>
-                    <div class="rounded-xl border px-3.5 py-3 <?= $ehProxima ? 'border-teal-500/30 bg-teal-950/60' : 'border-zinc-800 bg-zinc-950' ?>">
-                        <span class="text-[11px] font-medium <?= $ehProxima ? 'text-teal-300' : 'text-zinc-400' ?>"><?= htmlspecialchars($rotulo) ?></span>
-                        <p class="mt-1 font-mono text-lg font-bold tabular-nums <?= $valor !== null ? 'text-white' : 'text-zinc-600' ?>">
+                    <div class="rounded-xl border px-3.5 py-3 <?= $ehProxima ? 'border-teal-500/30 bg-teal-950/60' : 'border-inverse-line bg-inverse-strong' ?>">
+                        <span class="text-[11px] font-medium <?= $ehProxima ? 'text-teal-300' : 'text-faint' ?>"><?= htmlspecialchars($rotulo) ?></span>
+                        <p class="mt-1 font-mono text-lg font-bold tabular-nums <?= $valor !== null ? 'text-white' : 'text-ink-soft' ?>">
                             <?= $valor ?? '—' ?>
                         </p>
                         <?php if ($ehProxima): ?>
@@ -176,15 +176,15 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
             </div>
 
             <?php if ($sugestaoTitulo !== null || $saidaAberta): ?>
-                <div class="mt-3 flex flex-col gap-3 border-t border-zinc-800 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="mt-3 flex flex-col gap-3 border-t border-inverse-line pt-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <?php if ($sugestaoTitulo !== null): ?>
                             <?php if ($sugestaoRotulo !== null): ?>
-                                <span class="block text-[11px] font-medium text-zinc-400"><?= htmlspecialchars($sugestaoRotulo) ?></span>
+                                <span class="block text-[11px] font-medium text-faint"><?= htmlspecialchars($sugestaoRotulo) ?></span>
                             <?php endif; ?>
                             <p class="mt-0.5 text-sm font-semibold text-white"><?= htmlspecialchars($sugestaoTitulo) ?></p>
                             <?php if ($sugestaoDetalhe !== null): ?>
-                                <small class="block text-[11px] text-zinc-500"><?= htmlspecialchars($sugestaoDetalhe) ?></small>
+                                <small class="block text-[11px] text-muted"><?= htmlspecialchars($sugestaoDetalhe) ?></small>
                             <?php endif; ?>
                         <?php endif; ?>
                     </div>
@@ -192,7 +192,7 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                     <?php if ($saidaAberta): ?>
                         <a
                             href="/registrar"
-                            class="inline-flex w-full items-center justify-center rounded-lg bg-teal-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:w-auto"
+                            class="inline-flex w-full items-center justify-center rounded-lg bg-accent px-3.5 py-2 text-xs font-bold text-on-accent shadow-xs transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:w-auto"
                         >
                             Registrar <?= htmlspecialchars($rotuloProxima) ?>
                         </a>
@@ -206,13 +206,13 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
         <div class="space-y-3 lg:col-span-3">
             <header class="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-bold tracking-tight text-zinc-900">Dias úteis da semana</h2>
-                    <small class="text-xs text-zinc-500"><?= $semana['inicio'] ?> – <?= $semana['fim'] ?></small>
+                    <h2 class="text-base font-bold tracking-tight text-ink">Dias úteis da semana</h2>
+                    <small class="text-xs text-muted"><?= $semana['inicio'] ?> – <?= $semana['fim'] ?></small>
                 </div>
             </header>
 
-            <article class="overflow-hidden rounded-xl border border-stone-200/90 bg-white shadow-2xs">
-                <ul class="divide-y divide-stone-200/80">
+            <article class="overflow-hidden rounded-xl border border-line bg-surface shadow-2xs">
+                <ul class="divide-y divide-line">
                     <?php foreach ($semana['dias'] as $dia):
                         $ehHojeSemana = $dia['data'] === $hoje;
                         $registro = $dia['registro'];
@@ -229,14 +229,14 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                         <li>
                             <a
                                 href="<?= htmlspecialchars($dia['url'], ENT_QUOTES, 'UTF-8') ?>"
-                                class="block px-4 py-3 transition-colors hover:bg-stone-50 focus:outline-none focus-visible:bg-stone-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 sm:px-5"
+                                class="block px-4 py-3 transition-colors hover:bg-surface-muted focus:outline-none focus-visible:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:px-5"
                             >
                                 <div class="flex items-center justify-between gap-3">
                                     <span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                                        <span class="w-8 font-mono text-[11px] font-semibold tracking-wide text-zinc-500"><?= $dia['dia_semana'] ?></span>
-                                        <span class="font-mono text-sm font-semibold tabular-nums <?= $ehHojeSemana ? 'text-teal-700' : 'text-zinc-900' ?>"><?= $dia['dia'] ?></span>
+                                        <span class="w-8 font-mono text-[11px] font-semibold tracking-wide text-muted"><?= $dia['dia_semana'] ?></span>
+                                        <span class="font-mono text-sm font-semibold tabular-nums <?= $ehHojeSemana ? 'text-accent' : 'text-ink' ?>"><?= $dia['dia'] ?></span>
                                         <?php if ($ehHojeSemana): ?>
-                                            <span class="text-xs font-semibold text-teal-700">Hoje</span>
+                                            <span class="text-xs font-semibold text-accent">Hoje</span>
                                         <?php endif; ?>
                                     </span>
 
@@ -257,13 +257,13 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                                 </div>
 
                                 <?php if ($temBatidas): ?>
-                                    <div class="mt-2.5 grid grid-cols-4 divide-x divide-stone-200/80 overflow-hidden rounded-lg border border-stone-200/80 bg-stone-50/70">
+                                    <div class="mt-2.5 grid grid-cols-4 divide-x divide-line overflow-hidden rounded-lg border border-line bg-surface-muted">
                                         <?php foreach (RegistrarController::CAMPOS_BATIDA_CURTOS as $campo => $rotuloCurto):
                                             $hora = !empty($registro[$campo]) ? substr((string) $registro[$campo], 0, 5) : null;
                                         ?>
                                             <div class="min-w-0 px-2.5 py-1.5">
-                                                <span class="block truncate text-[10px] font-medium text-zinc-500"><?= htmlspecialchars($rotuloCurto) ?></span>
-                                                <span class="font-mono text-xs font-semibold tabular-nums <?= $hora !== null ? 'text-zinc-900' : 'text-zinc-400' ?>">
+                                                <span class="block truncate text-[10px] font-medium text-muted"><?= htmlspecialchars($rotuloCurto) ?></span>
+                                                <span class="font-mono text-xs font-semibold tabular-nums <?= $hora !== null ? 'text-ink' : 'text-faint' ?>">
                                                     <?= $hora ?? '—:—' ?>
                                                 </span>
                                             </div>
@@ -277,10 +277,10 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
 
                 <a
                     href="/jornada?mes=<?= urlencode($mesAtual) ?>"
-                    class="flex items-center justify-between gap-3 border-t border-stone-200/90 px-4 py-3 text-xs font-semibold text-teal-700 transition-colors hover:bg-stone-50 focus:outline-none focus-visible:bg-stone-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 sm:px-5"
+                    class="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs font-semibold text-accent transition-colors hover:bg-surface-muted focus:outline-none focus-visible:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:px-5"
                 >
                     <span>Abrir Meu mês</span>
-                    <span class="font-mono text-[11px] text-zinc-500"><?= htmlspecialchars($nomeMesRef) ?></span>
+                    <span class="font-mono text-[11px] text-muted"><?= htmlspecialchars($nomeMesRef) ?></span>
                 </a>
             </article>
         </div>
@@ -288,8 +288,8 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
         <aside class="space-y-3 lg:col-span-2">
             <header class="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-bold tracking-tight text-zinc-900">Pendências do mês</h2>
-                    <small class="text-xs text-zinc-500">
+                    <h2 class="text-base font-bold tracking-tight text-ink">Pendências do mês</h2>
+                    <small class="text-xs text-muted">
                         <?php if ($totalPendencias > 0): ?>
                             <?= $totalPendencias ?> <?= $totalPendencias === 1 ? 'item para revisar' : 'itens para revisar' ?>
                         <?php else: ?>
@@ -300,20 +300,20 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
             </header>
 
             <?php if ($totalPendencias === 0): ?>
-                <article class="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/60 px-5 py-8 text-center">
-                    <p class="text-sm font-medium text-emerald-900">Tudo em dia por aqui.</p>
+                <article class="rounded-xl border border-dashed border-emerald-300 bg-success-soft/60 px-5 py-8 text-center">
+                    <p class="text-sm font-medium text-success-ink">Tudo em dia por aqui.</p>
                 </article>
             <?php else: ?>
                 <div class="space-y-3">
                     <?php if (!empty($pendencias['em_aberto'])): ?>
-                        <div class="overflow-hidden rounded-xl border border-stone-200/90 bg-white shadow-2xs">
-                            <div class="flex items-center justify-between gap-3 border-b border-stone-200 bg-stone-50/80 px-4 py-2.5">
-                                <span class="text-xs font-semibold text-zinc-700">Dias em aberto</span>
-                                <span class="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+                        <div class="overflow-hidden rounded-xl border border-line bg-surface shadow-2xs">
+                            <div class="flex items-center justify-between gap-3 border-b border-line bg-surface-muted px-4 py-2.5">
+                                <span class="text-xs font-semibold text-ink-soft">Dias em aberto</span>
+                                <span class="inline-flex items-center rounded-md bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-ink ring-1 ring-inset ring-warning/20">
                                     <?= count($pendencias['em_aberto']) ?>
                                 </span>
                             </div>
-                            <ul class="divide-y divide-stone-200/80">
+                            <ul class="divide-y divide-line">
                                 <?php foreach ($pendencias['em_aberto'] as $item):
                                     $detalhe = $item['proxima'] !== null
                                         ? 'Próxima: ' . RegistrarController::CAMPOS_BATIDA[$item['proxima']]
@@ -329,14 +329,14 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                     <?php endif; ?>
 
                     <?php if (!empty($pendencias['sem_foto'])): ?>
-                        <div class="overflow-hidden rounded-xl border border-stone-200/90 bg-white shadow-2xs">
-                            <div class="flex items-center justify-between gap-3 border-b border-stone-200 bg-stone-50/80 px-4 py-2.5">
-                                <span class="text-xs font-semibold text-zinc-700">Dias sem foto</span>
-                                <span class="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+                        <div class="overflow-hidden rounded-xl border border-line bg-surface shadow-2xs">
+                            <div class="flex items-center justify-between gap-3 border-b border-line bg-surface-muted px-4 py-2.5">
+                                <span class="text-xs font-semibold text-ink-soft">Dias sem foto</span>
+                                <span class="inline-flex items-center rounded-md bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-ink ring-1 ring-inset ring-warning/20">
                                     <?= count($pendencias['sem_foto']) ?>
                                 </span>
                             </div>
-                            <ul class="divide-y divide-stone-200/80">
+                            <ul class="divide-y divide-line">
                                 <?php foreach ($pendencias['sem_foto'] as $item):
                                     echo $linhaPendencia(
                                         $item['data'],
@@ -349,14 +349,14 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                     <?php endif; ?>
 
                     <?php if (!empty($pendencias['faltas'])): ?>
-                        <div class="overflow-hidden rounded-xl border border-stone-200/90 bg-white shadow-2xs">
-                            <div class="flex items-center justify-between gap-3 border-b border-stone-200 bg-stone-50/80 px-4 py-2.5">
-                                <span class="text-xs font-semibold text-zinc-700">Faltas não lançadas</span>
-                                <span class="inline-flex items-center rounded-md bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-800 ring-1 ring-inset ring-red-600/20">
+                        <div class="overflow-hidden rounded-xl border border-line bg-surface shadow-2xs">
+                            <div class="flex items-center justify-between gap-3 border-b border-line bg-surface-muted px-4 py-2.5">
+                                <span class="text-xs font-semibold text-ink-soft">Faltas não lançadas</span>
+                                <span class="inline-flex items-center rounded-md bg-danger-soft px-2 py-0.5 text-[11px] font-semibold text-danger-ink ring-1 ring-inset ring-danger/20">
                                     <?= count($pendencias['faltas']) ?>
                                 </span>
                             </div>
-                            <ul class="divide-y divide-stone-200/80">
+                            <ul class="divide-y divide-line">
                                 <?php foreach ($pendencias['faltas'] as $data):
                                     echo $linhaPendencia(
                                         $data,

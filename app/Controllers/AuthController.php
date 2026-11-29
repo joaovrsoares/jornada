@@ -38,7 +38,7 @@ class AuthController extends Controller
         }
 
         $stmt = Database::connection()->prepare(
-            'SELECT id, nome, sobrenome, email, senha_hash, carga_diaria_minutos, tolerancia_minutos
+            'SELECT id, nome, sobrenome, email, senha_hash, carga_diaria_minutos, tolerancia_minutos, tema
              FROM usuarios
              WHERE email = :email
              LIMIT 1'
@@ -188,7 +188,7 @@ class AuthController extends Controller
         }
 
         $stmt = $pdo->prepare(
-            'SELECT id, nome, sobrenome, email, carga_diaria_minutos, tolerancia_minutos
+            'SELECT id, nome, sobrenome, email, carga_diaria_minutos, tolerancia_minutos, tema
              FROM usuarios WHERE id = :id LIMIT 1'
         );
         $stmt->execute(['id' => $id]);

@@ -16,8 +16,8 @@
     const dataOriginal = dataInput ? dataInput.value : '';
 
     const estiloBase = 'mt-1.5 block rounded-lg border px-2.5 py-2 text-xs font-medium';
-    const estiloOk = 'border-teal-200 bg-teal-50 text-teal-900';
-    const estiloErro = 'border-red-200 bg-red-50 text-red-800';
+    const estiloOk = 'border-success-line bg-success-soft text-success-ink';
+    const estiloErro = 'border-danger-line bg-danger-soft text-danger-ink';
     let requisicao = 0;
 
     const mostrar = (mensagem, erro = false) => {

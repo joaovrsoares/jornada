@@ -54,8 +54,8 @@ $e = static fn(string $valor): string => htmlspecialchars($valor, ENT_QUOTES, 'U
 ?>
     <meta name="description" content="<?= $e($descricaoSocial) ?>">
     <meta name="application-name" content="Jornada">
-    <meta name="theme-color" content="#18181b">
-    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#f5f5f4">
+    <meta name="color-scheme" content="light dark">
 
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">

@@ -10,7 +10,7 @@
     }
 
     const botao = menu.querySelector('[data-menu-perfil-botao]');
-    const painel = menu.querySelector('[data-menu-perfil-painel]');
+    const painel = document.querySelector('[data-menu-perfil-painel]');
 
     if (!botao || !painel) {
         return;
@@ -30,7 +30,7 @@
     });
 
     document.addEventListener('click', (evento) => {
-        if (!(evento.target instanceof Node) || !menu.contains(evento.target)) {
+        if (!(evento.target instanceof Node) || (!menu.contains(evento.target) && !painel.contains(evento.target))) {
             definirAberto(false);
         }
     });

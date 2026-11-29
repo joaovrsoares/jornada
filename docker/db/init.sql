@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     senha_hash VARCHAR(255) NOT NULL,
     carga_diaria_minutos SMALLINT UNSIGNED NOT NULL DEFAULT 480,
     tolerancia_minutos TINYINT UNSIGNED NOT NULL DEFAULT 10,
+    tema ENUM('sistema', 'claro', 'escuro') NOT NULL DEFAULT 'sistema',
     criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_usuarios_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

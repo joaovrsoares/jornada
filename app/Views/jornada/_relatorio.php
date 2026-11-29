@@ -5,63 +5,63 @@ use App\Controllers\RegistrarController;
 
 $nomeMesRef = RegistrarController::formatarMesAno($mes);
 ?>
-    <article class="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 text-white shadow-md print:border-stone-300 print:bg-white print:text-zinc-900 print:shadow-none">
-        <div class="grid grid-cols-2 gap-px border-t border-zinc-800 bg-zinc-800 lg:grid-cols-4 print:border-stone-300 print:bg-stone-200">
-            <article class="bg-zinc-950 px-4 py-3.5 sm:px-6 sm:py-4 print:bg-white">
-                <span class="block text-[11px] font-medium text-zinc-400 print:text-zinc-600">Total trabalhado</span>
-                <p class="mt-0.5 whitespace-nowrap font-mono text-xl font-bold tracking-tight sm:text-2xl text-white tabular-nums print:text-zinc-900">
+    <article class="overflow-hidden rounded-2xl border border-inverse-line bg-inverse text-white shadow-md print:border-line-strong print:bg-surface print:text-ink print:shadow-none">
+        <div class="grid grid-cols-2 gap-px border-t border-inverse-line bg-inverse-soft lg:grid-cols-4 print:border-line-strong print:bg-line">
+            <article class="bg-inverse-strong px-4 py-3.5 sm:px-6 sm:py-4 print:bg-surface">
+                <span class="block text-[11px] font-medium text-faint print:text-ink-soft">Total trabalhado</span>
+                <p class="mt-0.5 whitespace-nowrap font-mono text-xl font-bold tracking-tight sm:text-2xl text-white tabular-nums print:text-ink">
                     <?= RegistrarController::formatarMinutos($totalTrabalhado) ?>
                 </p>
-                <small class="mt-0.5 block text-[11px] text-zinc-500 print:text-zinc-600">Soma líquida do mês</small>
+                <small class="mt-0.5 block text-[11px] text-muted print:text-ink-soft">Soma líquida do mês</small>
             </article>
 
-            <article class="bg-zinc-950 px-4 py-3.5 sm:px-6 sm:py-4 print:bg-white">
-                <span class="block text-[11px] font-medium text-zinc-400 print:text-zinc-600">Horas extras (+)</span>
-                <p class="mt-0.5 whitespace-nowrap font-mono text-xl font-bold tracking-tight sm:text-2xl text-emerald-400 tabular-nums print:text-emerald-700">
+            <article class="bg-inverse-strong px-4 py-3.5 sm:px-6 sm:py-4 print:bg-surface">
+                <span class="block text-[11px] font-medium text-faint print:text-ink-soft">Horas extras (+)</span>
+                <p class="mt-0.5 whitespace-nowrap font-mono text-xl font-bold tracking-tight sm:text-2xl text-success tabular-nums print:text-success-ink">
                     +<?= RegistrarController::formatarMinutos($horasExtras) ?>
                 </p>
-                <small class="mt-0.5 block text-[11px] text-zinc-500 print:text-zinc-600">Créditos acumulados</small>
+                <small class="mt-0.5 block text-[11px] text-muted print:text-ink-soft">Créditos acumulados</small>
             </article>
 
-            <article class="bg-zinc-950 px-4 py-3.5 sm:px-6 sm:py-4 print:bg-white">
-                <span class="block text-[11px] font-medium text-zinc-400 print:text-zinc-600">Atrasos e faltas (-)</span>
-                <p class="mt-0.5 whitespace-nowrap font-mono text-xl font-bold tracking-tight sm:text-2xl tabular-nums print:text-zinc-900 <?= $horasDebito < 0 ? 'text-red-600' : 'text-white' ?>">
+            <article class="bg-inverse-strong px-4 py-3.5 sm:px-6 sm:py-4 print:bg-surface">
+                <span class="block text-[11px] font-medium text-faint print:text-ink-soft">Atrasos e faltas (-)</span>
+                <p class="mt-0.5 whitespace-nowrap font-mono text-xl font-bold tracking-tight sm:text-2xl tabular-nums print:text-ink <?= $horasDebito < 0 ? 'text-danger' : 'text-white' ?>">
                     <?= RegistrarController::formatarMinutos($horasDebito) ?>
                 </p>
-                <small class="mt-0.5 block text-[11px] text-zinc-500 print:text-zinc-600">Débitos acumulados</small>
+                <small class="mt-0.5 block text-[11px] text-muted print:text-ink-soft">Débitos acumulados</small>
             </article>
 
-            <article class="bg-zinc-950 px-4 py-3.5 sm:px-6 sm:py-4 print:bg-white">
-                <span class="block text-[11px] font-medium text-zinc-400 print:text-zinc-600">Saldo líquido</span>
-                <p class="mt-0.5 whitespace-nowrap font-mono text-xl font-bold tracking-tight sm:text-2xl tabular-nums print:text-zinc-900 <?= $saldoLiquido > 0 ? 'text-emerald-400' : ($saldoLiquido < 0 ? 'text-red-600' : 'text-white') ?>">
+            <article class="bg-inverse-strong px-4 py-3.5 sm:px-6 sm:py-4 print:bg-surface">
+                <span class="block text-[11px] font-medium text-faint print:text-ink-soft">Saldo líquido</span>
+                <p class="mt-0.5 whitespace-nowrap font-mono text-xl font-bold tracking-tight sm:text-2xl tabular-nums print:text-ink <?= $saldoLiquido > 0 ? 'text-success' : ($saldoLiquido < 0 ? 'text-danger' : 'text-white') ?>">
                     <?= RegistrarController::formatarMinutos($saldoLiquido, true) ?>
                 </p>
-                <small class="mt-0.5 block text-[11px] text-zinc-500 print:text-zinc-600">Resultado para confronto</small>
+                <small class="mt-0.5 block text-[11px] text-muted print:text-ink-soft">Resultado para confronto</small>
             </article>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 border-t border-zinc-800 px-5 py-3.5 sm:px-6 lg:grid-cols-4 print:border-stone-300">
+        <div class="grid grid-cols-2 gap-4 border-t border-inverse-line px-5 py-3.5 sm:px-6 lg:grid-cols-4 print:border-line-strong">
             <div>
-                <small class="block text-[11px] font-medium text-zinc-500 print:text-zinc-600">Identificação</small>
-                <strong class="mt-0.5 block text-sm font-bold text-white print:text-zinc-900"><?= htmlspecialchars($nome) ?></strong>
+                <small class="block text-[11px] font-medium text-muted print:text-ink-soft">Identificação</small>
+                <strong class="mt-0.5 block text-sm font-bold text-white print:text-ink"><?= htmlspecialchars($nome) ?></strong>
             </div>
             <div>
-                <small class="block text-[11px] font-medium text-zinc-500 print:text-zinc-600">Período de referência</small>
-                <strong class="mt-0.5 block text-sm font-bold text-white print:text-zinc-900"><?= htmlspecialchars($nomeMesRef) ?></strong>
+                <small class="block text-[11px] font-medium text-muted print:text-ink-soft">Período de referência</small>
+                <strong class="mt-0.5 block text-sm font-bold text-white print:text-ink"><?= htmlspecialchars($nomeMesRef) ?></strong>
             </div>
             <div>
-                <small class="block text-[11px] font-medium text-zinc-500 print:text-zinc-600">Jornada diária contratada</small>
-                <strong class="mt-0.5 block font-mono text-sm font-bold text-white tabular-nums print:text-zinc-900">
+                <small class="block text-[11px] font-medium text-muted print:text-ink-soft">Jornada diária contratada</small>
+                <strong class="mt-0.5 block font-mono text-sm font-bold text-white tabular-nums print:text-ink">
                     <?= RegistrarController::formatarMinutos($cargaDiaria) ?>
                     <?= !empty($tolerancia) ? '(±' . (int) $tolerancia . 'm)' : '' ?>
                 </strong>
             </div>
             <div>
-                <small class="block text-[11px] font-medium text-zinc-500 print:text-zinc-600">Dias registrados</small>
-                <strong class="mt-0.5 block font-mono text-sm font-bold text-white tabular-nums print:text-zinc-900">
+                <small class="block text-[11px] font-medium text-muted print:text-ink-soft">Dias registrados</small>
+                <strong class="mt-0.5 block font-mono text-sm font-bold text-white tabular-nums print:text-ink">
                     <?= count($registros) ?>
                     <?php if ($ocorrencias['atestado'] || $ocorrencias['ferias'] || $ocorrencias['folga'] || $ocorrencias['falta']): ?>
-                        <span class="font-sans text-xs font-normal text-zinc-400 print:text-zinc-600">
+                        <span class="font-sans text-xs font-normal text-faint print:text-ink-soft">
                             (<?= $ocorrencias['atestado'] ?> atest., <?= $ocorrencias['ferias'] ?> férias, <?= $ocorrencias['folga'] ?> folga, <?= $ocorrencias['falta'] ?> falta)
                         </span>
                     <?php endif; ?>
@@ -74,52 +74,52 @@ $nomeMesRef = RegistrarController::formatarMesAno($mes);
         id="painel-confronto"
         data-trabalhado="<?= (int) $totalTrabalhado ?>"
         data-saldo="<?= (int) $saldoLiquido ?>"
-        class="group rounded-2xl border border-stone-200/90 bg-white shadow-2xs print:hidden"
+        class="group rounded-2xl border border-line bg-surface shadow-2xs print:hidden"
     >
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 sm:px-6">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-6">
             <div>
-                <span class="block text-sm font-bold text-zinc-900">Simulador de confronto com o RH / Empresa</span>
-                <span class="mt-0.5 block text-xs text-zinc-500">Abra para comparar os totais da folha da empresa com o seu registro.</span>
+                <span class="block text-sm font-bold text-ink">Simulador de confronto com o RH / Empresa</span>
+                <span class="mt-0.5 block text-xs text-muted">Abra para comparar os totais da folha da empresa com o seu registro.</span>
             </div>
-            <?= RegistrarController::icone('chevron', 'size-4 shrink-0 text-zinc-500 transition-transform duration-150 group-open:rotate-180') ?>
+            <?= RegistrarController::icone('chevron', 'size-4 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180') ?>
         </summary>
 
-        <div class="space-y-4 border-t border-stone-200 px-5 py-5 sm:px-6">
-            <small class="block text-xs text-zinc-500">
-                Digite os totais impressos na folha da empresa (ex.: <code class="rounded-sm bg-stone-100 px-1.5 py-0.5 font-mono text-zinc-800">160:00</code>, <code class="rounded-sm bg-stone-100 px-1.5 py-0.5 font-mono text-zinc-800">+02:15</code> ou <code class="rounded-sm bg-stone-100 px-1.5 py-0.5 font-mono text-zinc-800">-01:30</code>) para apurar diferenças na hora.
+        <div class="space-y-4 border-t border-line px-5 py-5 sm:px-6">
+            <small class="block text-xs text-muted">
+                Digite os totais impressos na folha da empresa (ex.: <code class="rounded-sm bg-canvas px-1.5 py-0.5 font-mono text-ink">160:00</code>, <code class="rounded-sm bg-canvas px-1.5 py-0.5 font-mono text-ink">+02:15</code> ou <code class="rounded-sm bg-canvas px-1.5 py-0.5 font-mono text-ink">-01:30</code>) para apurar diferenças na hora.
             </small>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <label class="block rounded-xl border border-stone-200 bg-stone-50/60 p-4">
-                    <span class="block text-xs font-semibold text-zinc-700">Total trabalhado na folha da empresa (HH:MM)</span>
+                <label class="block rounded-xl border border-line bg-surface-muted p-4">
+                    <span class="block text-xs font-semibold text-ink-soft">Total trabalhado na folha da empresa (HH:MM)</span>
                     <input
                         type="text"
                         id="empresa-trabalhado"
                         placeholder="Ex.: 162:30"
                         autocomplete="off"
-                        class="mt-2 block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 font-mono text-sm font-semibold text-zinc-900 tabular-nums shadow-2xs transition-colors placeholder:font-normal placeholder:text-zinc-400 focus:border-teal-600 focus:outline-none focus:ring-3 focus:ring-teal-600/15"
+                        class="mt-2 block w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2 font-mono text-sm font-semibold text-ink tabular-nums shadow-2xs transition-colors placeholder:font-normal placeholder:text-faint focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15"
                     >
-                    <span class="mt-2 block min-h-5 font-mono text-xs font-semibold tabular-nums text-zinc-500" id="res-trabalhado"></span>
+                    <span class="mt-2 block min-h-5 font-mono text-xs font-semibold tabular-nums text-muted" id="res-trabalhado"></span>
                 </label>
 
-                <label class="block rounded-xl border border-stone-200 bg-stone-50/60 p-4">
-                    <span class="block text-xs font-semibold text-zinc-700">Saldo do mês na folha da empresa (±HH:MM)</span>
+                <label class="block rounded-xl border border-line bg-surface-muted p-4">
+                    <span class="block text-xs font-semibold text-ink-soft">Saldo do mês na folha da empresa (±HH:MM)</span>
                     <input
                         type="text"
                         id="empresa-saldo"
                         placeholder="Ex.: +01:45 ou -00:30"
                         autocomplete="off"
-                        class="mt-2 block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 font-mono text-sm font-semibold text-zinc-900 tabular-nums shadow-2xs transition-colors placeholder:font-normal placeholder:text-zinc-400 focus:border-teal-600 focus:outline-none focus:ring-3 focus:ring-teal-600/15"
+                        class="mt-2 block w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2 font-mono text-sm font-semibold text-ink tabular-nums shadow-2xs transition-colors placeholder:font-normal placeholder:text-faint focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15"
                     >
-                    <span class="mt-2 block min-h-5 font-mono text-xs font-semibold tabular-nums text-zinc-500" id="res-saldo"></span>
+                    <span class="mt-2 block min-h-5 font-mono text-xs font-semibold tabular-nums text-muted" id="res-saldo"></span>
                 </label>
             </div>
         </div>
     </details>
 
     <?php if (empty($registros)): ?>
-        <article class="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-12 text-center">
-            <p class="text-sm text-zinc-600">Nenhum registro encontrado para <?= htmlspecialchars($nomeMesRef) ?>.</p>
+        <article class="rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
+            <p class="text-sm text-ink-soft">Nenhum registro encontrado para <?= htmlspecialchars($nomeMesRef) ?>.</p>
         </article>
     <?php else: ?>
         <div class="space-y-3 lg:hidden print:hidden">
@@ -130,11 +130,11 @@ $nomeMesRef = RegistrarController::formatarMesAno($mes);
             endforeach; ?>
         </div>
 
-        <article class="hidden overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-2xs lg:block print:block print:border-zinc-300 print:shadow-none">
+        <article class="hidden overflow-hidden rounded-2xl border border-line bg-surface shadow-2xs lg:block print:block print:border-line-strong print:shadow-none">
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-left text-sm">
                     <thead>
-                        <tr class="border-b border-stone-200 bg-stone-50/90 text-xs font-semibold text-zinc-600">
+                        <tr class="border-b border-line bg-surface-muted/90 text-xs font-semibold text-ink-soft">
                             <th class="px-4 py-3 whitespace-nowrap">Data</th>
                             <th class="px-3 py-3 whitespace-nowrap">Ocorrência</th>
                             <th class="px-3 py-3 whitespace-nowrap">Entrada</th>
@@ -147,27 +147,27 @@ $nomeMesRef = RegistrarController::formatarMesAno($mes);
                             <th class="px-4 py-3 whitespace-nowrap">Observação</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-stone-200/80">
+                    <tbody class="divide-y divide-line">
                         <?php foreach ($registros as $item):
                             $ts = strtotime($item['data']);
                             $diaSem = RegistrarController::DIAS_SEMANA[(int) date('w', $ts)];
                         ?>
-                            <tr class="transition-colors hover:bg-stone-50/80">
+                            <tr class="transition-colors hover:bg-surface-muted">
                                 <td class="px-4 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums">
-                                    <strong class="font-semibold text-zinc-900"><?= htmlspecialchars(date('d/m/Y', $ts)) ?></strong>
-                                    <span class="ml-1 font-sans text-xs text-zinc-500"><?= $diaSem ?></span>
+                                    <strong class="font-semibold text-ink"><?= htmlspecialchars(date('d/m/Y', $ts)) ?></strong>
+                                    <span class="ml-1 font-sans text-xs text-muted"><?= $diaSem ?></span>
                                 </td>
                                 <td class="px-3 py-2.5 whitespace-nowrap">
                                     <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium <?= $item['classe_tipo'] ?>">
                                         <?= htmlspecialchars($item['rotulo_tipo']) ?>
                                     </span>
                                 </td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-zinc-700"><?= RegistrarController::renderizarCelulaBatida($item, 'entrada') ?></td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-zinc-700"><?= RegistrarController::renderizarCelulaBatida($item, 'saida_intervalo') ?></td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-zinc-700"><?= RegistrarController::renderizarCelulaBatida($item, 'retorno_intervalo') ?></td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-zinc-700"><?= RegistrarController::renderizarCelulaBatida($item, 'saida') ?></td>
+                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= RegistrarController::renderizarCelulaBatida($item, 'entrada') ?></td>
+                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= RegistrarController::renderizarCelulaBatida($item, 'saida_intervalo') ?></td>
+                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= RegistrarController::renderizarCelulaBatida($item, 'retorno_intervalo') ?></td>
+                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= RegistrarController::renderizarCelulaBatida($item, 'saida') ?></td>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums">
-                                    <strong class="font-semibold text-zinc-900"><?= RegistrarController::formatarMinutos($item['minutos_trabalhados']) ?></strong>
+                                    <strong class="font-semibold text-ink"><?= RegistrarController::formatarMinutos($item['minutos_trabalhados']) ?></strong>
                                 </td>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums">
                                     <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold <?= $item['classe_saldo'] ?>">
@@ -179,14 +179,14 @@ $nomeMesRef = RegistrarController::formatarMesAno($mes);
                                         <?= htmlspecialchars($item['rotulo_comprovacao']) ?>
                                     </span>
                                 </td>
-                                <td class="max-w-52 truncate px-4 py-2.5 text-xs text-zinc-500" title="<?= htmlspecialchars($item['observacao'] ?? '') ?>">
+                                <td class="max-w-52 truncate px-4 py-2.5 text-xs text-muted" title="<?= htmlspecialchars($item['observacao'] ?? '') ?>">
                                     <?= htmlspecialchars($item['observacao'] ?? '—') ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
                     <tfoot>
-                        <tr class="border-t-2 border-stone-200 bg-stone-50 font-semibold text-zinc-900">
+                        <tr class="border-t-2 border-line bg-surface-muted font-semibold text-ink">
                             <td colspan="6" class="px-4 py-3 text-xs">
                                 <strong>Fechamento do período (<?= count($registros) ?> <?= count($registros) === 1 ? 'dia' : 'dias' ?>)</strong>
                             </td>
