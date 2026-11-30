@@ -47,6 +47,10 @@ foreach (array_keys($camposBatida) as $campoDia) {
         <p role="status" class="rounded-xl border border-success-line border-l-4 border-l-success bg-success-soft px-4 py-3.5 text-sm font-medium text-success-ink shadow-2xs">
             Foto de <?= htmlspecialchars($foto_removida) ?> removida. O horário da batida foi mantido.
         </p>
+    <?php elseif (!empty($batida_removida)): ?>
+        <p role="status" class="rounded-xl border border-success-line border-l-4 border-l-success bg-success-soft px-4 py-3.5 text-sm font-medium text-success-ink shadow-2xs">
+            Batida de <?= htmlspecialchars((string) $batida_removida) ?> removida.
+        </p>
     <?php elseif (!empty($salvo)): ?>
         <p role="status" class="rounded-xl border border-success-line border-l-4 border-l-success bg-success-soft px-4 py-3.5 text-sm font-medium text-success-ink shadow-2xs">
             Ponto salvo para <?= htmlspecialchars(date('d/m/Y', $tsAlvo)) ?>.
@@ -325,7 +329,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                             Para corrigir algum horário ou anexar comprovante, <a href="/jornada/editar?data=<?= $dataParam ?>" class="font-semibold text-accent hover:underline">edite este dia no Meu mês</a>.
                         </div>
                     <?php else: ?>
-                        <div class="rounded-xl border border-dashed border-line-strong bg-surface-muted p-4">
+                        <div class="rounded-xl border border-dashed border-line-strong bg-surface-muted p-4" data-drop-zone>
                             <div class="flex flex-wrap items-start justify-between gap-2">
                                 <div>
                                     <span class="flex items-center gap-2 text-xs font-semibold text-ink">
@@ -445,21 +449,37 @@ foreach (array_keys($camposBatida) as $campoDia) {
                             $temFoto = !empty($registroAtual['foto_' . $campo]);
                             $urlFoto = '/comprovante?data=' . urlencode($registroAtual['data']) . '&campo=' . urlencode($campo);
                         ?>
-                            <div class="flex flex-col gap-3 rounded-xl border border-line bg-surface-muted p-3.5">
-                                <label class="block">
-                                    <span class="flex items-center justify-between text-xs font-semibold text-ink">
-                                        <span><?= htmlspecialchars($rotulo) ?></span>
-                                        <span class="font-mono text-[10px] text-faint">0<?= $numCol++ ?></span>
-                                    </span>
+                            <div class="flex flex-col gap-2 rounded-xl border border-line bg-surface-muted p-3.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="hora-<?= $campo ?>" class="block text-xs font-semibold text-ink">
+                                        <?= htmlspecialchars($rotulo) ?>
+                                    </label>
+                                    <span class="font-mono text-[10px] text-faint">0<?= $numCol++ ?></span>
+                                </div>
+
+                                <div class="flex items-end gap-2">
                                     <input
                                         type="time" step="60"
+                                        id="hora-<?= $campo ?>"
                                         name="<?= $campo ?>"
                                         value="<?= htmlspecialchars($valor) ?>"
-                                        class="mt-1.5 block w-full rounded-lg border border-line-strong bg-surface px-3 py-2 font-mono text-sm font-semibold text-ink tabular-nums shadow-2xs transition-colors focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15"
+                                        class="block w-full min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-3 py-2 font-mono text-sm font-semibold text-ink tabular-nums shadow-2xs transition-colors focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15"
                                     >
-                                </label>
 
-                                <div data-foto-campo>
+                                    <?php if ($valor !== ''): ?>
+                                        <button
+                                            type="submit"
+                                            form="form-excluir-batida-<?= $campo ?>"
+                                            class="mb-0.5 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-danger-line bg-surface text-danger-ink transition-colors hover:bg-danger-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger"
+                                            title="Excluir apenas <?= htmlspecialchars(mb_strtolower($rotulo, 'UTF-8')) ?>"
+                                            aria-label="Excluir apenas <?= htmlspecialchars(mb_strtolower($rotulo, 'UTF-8')) ?>"
+                                        >
+                                            <?= RegistrarController::icone('excluir', 'size-4') ?>
+                                        </button>
+                                    <?php endif; ?>
+                                </div>
+
+                                <div data-foto-campo data-drop-zone>
                                     <span class="block text-[11px] font-medium text-muted">Foto do comprovante</span>
 
                                     <?php if ($temFoto): ?>
@@ -563,6 +583,22 @@ foreach (array_keys($camposBatida) as $campoDia) {
                         <?= \App\Core\Csrf::campo() ?>
                         <input type="hidden" name="data" value="<?= htmlspecialchars($registroAtual['data']) ?>">
                         <input type="hidden" name="remover_foto" value="<?= $campoRemover ?>">
+                    </form>
+                <?php endforeach; ?>
+
+                <?php foreach (array_keys($camposBatida) as $campoExcluir): ?>
+                    <form
+                        id="form-excluir-batida-<?= $campoExcluir ?>"
+                        method="post"
+                        action="/registrar/excluir-batida"
+                        class="hidden"
+                        data-confirmar="A batida de <?= htmlspecialchars(mb_strtolower($camposBatida[$campoExcluir], 'UTF-8')) ?> será removida apenas deste dia."
+                        data-confirmar-titulo="Excluir batida?"
+                        data-confirmar-acao="Excluir batida"
+                    >
+                        <?= \App\Core\Csrf::campo() ?>
+                        <input type="hidden" name="data" value="<?= htmlspecialchars($registroAtual['data']) ?>">
+                        <input type="hidden" name="campo" value="<?= $campoExcluir ?>">
                     </form>
                 <?php endforeach; ?>
             <?php endif; ?>

@@ -78,7 +78,7 @@ $linkDocumento = '/ia/importar?tipo=documento&mes=' . urlencode($mesPadrao) . '&
             <div class="grid grid-cols-1 gap-5 p-5 sm:p-6 lg:grid-cols-3">
                 <div class="lg:col-span-2">
                     <label for="folha" class="block text-xs font-semibold text-ink"><?= $ehDocumento ? 'Arquivo do atestado ou férias' : 'Arquivo da folha de ponto' ?></label>
-                    <label for="folha" class="mt-1.5 flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 shadow-2xs transition-colors hover:bg-surface-muted focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15">
+                    <label for="folha" data-drop-zone class="mt-1.5 flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 shadow-2xs transition-colors hover:bg-surface-muted focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15">
                         <svg class="size-4 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M12 16V4m0 0 4 4m-4-4-4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>

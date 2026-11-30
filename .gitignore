@@ -3,6 +3,7 @@
 .idea
 .openidea
 storage/comprovantes/
+storage/sessoes/
 HANDOFF.md
 storage/ia/
 .env.local

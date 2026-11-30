@@ -149,12 +149,14 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                         <span class="size-1.5 rounded-full <?= $corStatusHoje ?>" aria-hidden="true"></span>
                         <?= htmlspecialchars($rotuloStatusHoje) ?>
                     </span>
-                    <a
-                        href="/jornada/editar?data=<?= urlencode($hoje) ?>"
-                        class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-inverse-line bg-inverse-soft px-3 text-xs font-semibold text-inverse-ink transition-colors hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                    >
-                        <?= $ehDiaNormal ? 'Ajustar horários' : 'Editar este dia' ?>
-                    </a>
+                    <?php if (!$ehDiaNormal): ?>
+                        <a
+                            href="/jornada/editar?data=<?= urlencode($hoje) ?>"
+                            class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-inverse-line bg-inverse-soft px-3 text-xs font-semibold text-inverse-ink transition-colors hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                        >
+                            Editar este dia
+                        </a>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -168,7 +170,14 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                         <p class="mt-1 font-mono text-lg font-bold tabular-nums <?= $valor !== null ? 'text-white' : 'text-ink-soft' ?>">
                             <?= $valor ?? '—' ?>
                         </p>
-                        <?php if ($ehProxima): ?>
+                        <?php if ($valor !== null): ?>
+                            <a
+                                href="/jornada/editar?data=<?= urlencode($hoje) ?>"
+                                class="mt-1 inline-flex items-center text-[10px] font-semibold text-teal-300 underline decoration-teal-400/40 underline-offset-2 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                            >
+                                Visualizar
+                            </a>
+                        <?php elseif ($ehProxima): ?>
                             <span class="text-[10px] font-semibold text-teal-300">próxima</span>
                         <?php endif; ?>
                     </div>

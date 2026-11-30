@@ -9,8 +9,25 @@ $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
 
+// Sessão persistente: no PWA do iPhone o cookie de sessão era descartado
+// quando o app era fechado, exigindo login a cada abertura. O mesmo vale para
+// a coleta de lixo do PHP, que por padrão expira a sessão em 24 minutos.
+$segundosSessao = 60 * 60 * 24 * 30;
+
+// Mantém as sessões no storage montado no host para sobreviver a reinícios do
+// container; se o diretório não estiver disponível, usa o caminho padrão do PHP.
+$diretorioSessoes = dirname(__DIR__) . '/storage/sessoes';
+if (!is_dir($diretorioSessoes)) {
+    @mkdir($diretorioSessoes, 0770, true);
+}
+if (is_dir($diretorioSessoes) && is_writable($diretorioSessoes)) {
+    ini_set('session.save_path', $diretorioSessoes);
+}
+
+ini_set('session.gc_maxlifetime', (string) $segundosSessao);
+
 session_set_cookie_params([
-    'lifetime' => 0,
+    'lifetime' => $segundosSessao,
     'path' => '/',
     'domain' => '',
     'secure' => $https,

@@ -521,3 +521,42 @@ html.pwa-standalone .pwa-tagline {
         display: none;
     }
 }
+
+/* Sobreposição de arrastar e soltar nos campos de upload */
+.file-drop-zone {
+    position: relative;
+}
+
+.file-drop-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 1rem;
+    border: 2px dashed var(--app-success);
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--app-success-soft) 82%, transparent);
+    color: var(--app-success-ink);
+    text-align: center;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(7px) saturate(120%);
+    backdrop-filter: blur(7px) saturate(120%);
+}
+
+.file-drop-zone.is-dragging > .file-drop-overlay {
+    display: flex;
+}
+
+.file-drop-overlay strong {
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.file-drop-overlay span {
+    font-size: 0.75rem;
+    line-height: 1.35;
+}

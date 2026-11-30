@@ -473,6 +473,70 @@ class RegistrarController extends Controller
         $this->redirect($voltar, ['foto_removida' => self::CAMPOS_BATIDA[$campo]]);
     }
 
+    /**
+     * Remove apenas uma batida do dia, preservando os demais horários e
+     * comprovantes. Se o dia ficar vazio e sem observação, a linha é removida.
+     */
+    public function excluirBatida(): void
+    {
+        $data = (string) ($_POST['data'] ?? '');
+        $campo = (string) ($_POST['campo'] ?? '');
+        $dataSegura = self::dataValida($data) ? $data : date('Y-m-d');
+        $voltar = '/jornada/editar?data=' . urlencode($dataSegura);
+
+        if (!self::dataValida($data) || !array_key_exists($campo, self::CAMPOS_BATIDA)) {
+            $this->redirect($voltar, ['erro' => 'Não foi possível identificar a batida a excluir.']);
+        }
+
+        $pdo = Database::connection();
+        $usuarioId = (int) Auth::id();
+
+        $stmt = $pdo->prepare(
+            'SELECT * FROM registros_ponto WHERE usuario_id = :usuario_id AND data = :data'
+        );
+        $stmt->execute([
+            'usuario_id' => $usuarioId,
+            'data' => $data,
+        ]);
+        $registro = $stmt->fetch();
+
+        if (!$registro || empty($registro[$campo])) {
+            $this->redirect($voltar, ['erro' => 'Esta batida já não está registrada neste dia.']);
+        }
+
+        $this->removerArquivoFoto($registro['foto_' . $campo] ?? null);
+
+        $restantes = false;
+        foreach (array_keys(self::CAMPOS_BATIDA) as $outroCampo) {
+            if ($outroCampo !== $campo && !empty($registro[$outroCampo])) {
+                $restantes = true;
+                break;
+            }
+        }
+
+        $temObservacao = trim((string) ($registro['observacao'] ?? '')) !== '';
+
+        if (!$restantes && !$temObservacao) {
+            $pdo->prepare(
+                'DELETE FROM registros_ponto WHERE id = :id AND usuario_id = :usuario_id'
+            )->execute([
+                'id' => (int) $registro['id'],
+                'usuario_id' => $usuarioId,
+            ]);
+        } else {
+            $colunaFoto = 'foto_' . $campo;
+            $pdo->prepare(
+                "UPDATE registros_ponto SET {$campo} = NULL, {$colunaFoto} = NULL
+                 WHERE usuario_id = :usuario_id AND data = :data"
+            )->execute([
+                'usuario_id' => $usuarioId,
+                'data' => $data,
+            ]);
+        }
+
+        $this->redirect($voltar, ['batida_removida' => self::CAMPOS_BATIDA[$campo]]);
+    }
+
     public function comprovante(): void
     {
         $data = (string) ($_GET['data'] ?? '');

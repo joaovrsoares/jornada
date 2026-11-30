@@ -378,6 +378,77 @@ document.querySelectorAll('input[type="file"][data-comprimir]').forEach((input) 
     });
 });
 
+/* Sobreposição de arrastar e soltar nos campos de upload */
+(() => {
+    const zonas = new Map();
+
+    document.querySelectorAll('input[type="file"]').forEach((input) => {
+        const zona = input.closest('[data-drop-zone]');
+        if (!zona || zonas.has(zona)) return;
+
+        const overlay = document.createElement('span');
+        overlay.className = 'file-drop-overlay';
+        overlay.setAttribute('aria-hidden', 'true');
+        overlay.innerHTML = '<strong>Solte o arquivo aqui</strong><span>Ele será anexado a este campo.</span>';
+        zona.append(overlay);
+        zona.classList.add('file-drop-zone');
+
+        let profundidade = 0;
+        const temArquivos = (evento) => Boolean(
+            evento.dataTransfer
+            && Array.from(evento.dataTransfer.types || []).includes('Files')
+        );
+        const esconder = () => {
+            profundidade = 0;
+            zona.classList.remove('is-dragging');
+        };
+        const anexar = (arquivos) => {
+            if (!arquivos || arquivos.length === 0) return;
+
+            try {
+                const transferencia = new DataTransfer();
+                Array.from(arquivos).forEach((arquivo) => transferencia.items.add(arquivo));
+                input.files = transferencia.files;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            } catch {
+                // Navegadores sem suporte a DataTransfer mantêm o fluxo normal
+                // de escolha pelo clique no campo.
+            }
+        };
+
+        zona.addEventListener('dragenter', (evento) => {
+            if (!temArquivos(evento)) return;
+            evento.preventDefault();
+            profundidade += 1;
+            zona.classList.add('is-dragging');
+        });
+
+        zona.addEventListener('dragover', (evento) => {
+            if (!temArquivos(evento)) return;
+            evento.preventDefault();
+            evento.dataTransfer.dropEffect = 'copy';
+            zona.classList.add('is-dragging');
+        });
+
+        zona.addEventListener('dragleave', () => {
+            profundidade -= 1;
+            if (profundidade <= 0) esconder();
+        });
+
+        zona.addEventListener('drop', (evento) => {
+            evento.preventDefault();
+            esconder();
+            anexar(evento.dataTransfer ? evento.dataTransfer.files : null);
+        });
+
+        zonas.set(zona, input);
+    });
+
+    document.addEventListener('dragend', () => {
+        zonas.forEach((_, zona) => zona.classList.remove('is-dragging'));
+    });
+})();
+
 /* Modal nativo <dialog> para visualizar comprovante */
 const modal = document.getElementById('modal-comprovante');
 const modalImg = document.getElementById('modal-imagem');
