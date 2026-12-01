@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Ia;
 
-use App\Controllers\RegistrarController;
 use PDO;
+use App\Dominio\Jornada;
 
 final class ResumoImportacao
 {
@@ -15,7 +15,7 @@ final class ResumoImportacao
      */
     public static function calcular(PDO $pdo, int $usuarioId, string $mes, array $dias): array
     {
-        if (!RegistrarController::mesValido($mes)) {
+        if (!Jornada::mesValido($mes)) {
             return ['dias_existentes' => 0, 'fotos_removidas' => 0, 'existentes' => []];
         }
 

@@ -8,7 +8,7 @@ declare(strict_types=1);
 <html lang="pt-br" class="h-full" data-tema="sistema">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title><?= htmlspecialchars($titulo ?? 'Acesso') ?> — Jornada</title>
     <?php require __DIR__ . '/identidade-visual.php'; ?>
     <?php $tema = 'sistema'; require __DIR__ . '/tema-inicial.php'; ?>
@@ -28,7 +28,7 @@ declare(strict_types=1);
                 >
                 <div class="flex flex-col">
                     <span class="text-base font-bold leading-none tracking-tight text-ink">Jornada</span>
-                    <span class="pwa-tagline mt-0.5 font-mono text-[10px] font-medium text-muted">ponto &amp; auditoria</span>
+                    <span class="pwa-tagline mt-0.5 font-mono text-xs font-medium text-muted">ponto &amp; auditoria</span>
                 </div>
             </a>
 
@@ -38,12 +38,13 @@ declare(strict_types=1);
             <?= $conteudo ?>
         </main>
 
-        <footer class="border-t border-line pt-5 text-center text-[11px] text-muted">
+        <footer class="border-t border-line pt-5 text-center text-xs text-muted">
             <p class="m-0 font-mono">Jornada · <?= date('Y') ?></p>
         </footer>
     </div>
 
     <script src="/assets/js/tema.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/tema.js') ?>"></script>
     <script src="/assets/js/pwa.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/pwa.js') ?>"></script>
+    <script src="/assets/js/acessibilidade.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/acessibilidade.js') ?>"></script>
 </body>
 </html>

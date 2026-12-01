@@ -1,9 +1,11 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\RegistrarController;
+use App\Dominio\Jornada;
+use App\Apresentacao\Ponto;
 
-$classesComprovacaoEscuro = RegistrarController::CLASSES_COMPROVACAO_ESCURO;
+
+$classesComprovacaoEscuro = Ponto::CLASSES_COMPROVACAO_ESCURO;
 $classesPasso = [
     'preenchida' => 'border-inverse-line bg-inverse-soft/90 text-white',
     'proxima' => 'border-teal-400 bg-teal-950/60 text-white ring-1 ring-teal-400/40',
@@ -12,17 +14,17 @@ $classesPasso = [
 $tsAlvo = strtotime($registroAtual['data']);
 $diaAnterior = date('Y-m-d', strtotime($registroAtual['data'] . ' -1 day'));
 $proximoDia = date('Y-m-d', strtotime($registroAtual['data'] . ' +1 day'));
-$statusDia = RegistrarController::statusComprovacao($registroAtual);
+$statusDia = Jornada::statusComprovacao($registroAtual);
 $editandoDia = $modo === 'completo';
 $urlBaseDia = $editandoDia ? '/jornada/editar' : '/registrar';
 $classeBadgeDia = $classesComprovacaoEscuro[$statusDia['status']] ?? $classesComprovacaoEscuro['isento'];
 $dataParam = urlencode($registroAtual['data']);
 $urlMeuMes = '/jornada?mes=' . urlencode(substr($registroAtual['data'], 0, 7));
-$jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ?? []);
+$jsonMapaCalendario = Ponto::jsonMapaCalendario($mapaCalendario ?? []);
 $tipoDia = (string) ($registroAtual['tipo'] ?? 'normal');
 $ehOcorrencia = $tipoDia !== 'normal';
-$rotuloTipoDia = RegistrarController::ROTULOS_TIPO[$tipoDia] ?? $tipoDia;
-$classeTipoDiaEscuro = RegistrarController::CLASSES_TIPO_ESCURO[$tipoDia] ?? RegistrarController::CLASSES_TIPO_ESCURO['normal'];
+$rotuloTipoDia = Jornada::ROTULOS_TIPO[$tipoDia] ?? $tipoDia;
+$classeTipoDiaEscuro = Ponto::CLASSES_TIPO_ESCURO[$tipoDia] ?? Ponto::CLASSES_TIPO_ESCURO['normal'];
 $temHorarioDia = false;
 foreach (array_keys($camposBatida) as $campoDia) {
     $temHorarioDia = $temHorarioDia || !empty($registroAtual[$campoDia]);
@@ -116,13 +118,13 @@ foreach (array_keys($camposBatida) as $campoDia) {
                             <?php endif; ?>
                         </span>
                         <span class="text-ink-soft" aria-hidden="true">·</span>
-                        <span id="dia-semana-selecionado" class="text-xs text-inverse-muted"><?= RegistrarController::DIAS_SEMANA_COMPLETOS[(int) date('w', $tsAlvo)] ?></span>
+                        <span id="dia-semana-selecionado" class="text-xs text-inverse-muted"><?= Jornada::DIAS_SEMANA_COMPLETOS[(int) date('w', $tsAlvo)] ?></span>
                         <?php if ($ehOcorrencia): ?>
-                            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold <?= $classeTipoDiaEscuro ?>">
+                            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold <?= $classeTipoDiaEscuro ?>">
                                 <?= htmlspecialchars($rotuloTipoDia) ?>
                             </span>
                         <?php elseif ($statusDia['batidas'] > 0): ?>
-                            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold <?= $classeBadgeDia ?>">
+                            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold <?= $classeBadgeDia ?>">
                                 <?= htmlspecialchars($statusDia['rotulo']) ?>
                             </span>
                         <?php endif; ?>
@@ -147,9 +149,9 @@ foreach (array_keys($camposBatida) as $campoDia) {
                             class="inline-flex h-9 cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 font-mono text-base font-bold tracking-tight tabular-nums transition-colors focus:outline-none focus-visible:ring-2 sm:text-lg border-inverse-line bg-inverse-soft/90 text-white hover:border-teal-500/60 hover:bg-inverse-soft focus-visible:ring-teal-500"
                             title="Abrir calendário para escolher outra data"
                         >
-                            <?= RegistrarController::icone('calendario', 'size-4 text-teal-400') ?>
+                            <?= Ponto::icone('calendario', 'size-4 text-teal-400') ?>
                             <span id="data-selecionada-texto"><?= htmlspecialchars(date('d/m/Y', $tsAlvo)) ?></span>
-                            <?= RegistrarController::icone('chevron', 'size-4 transition-transform duration-150 text-faint', ['id' => 'icone-calendario-seta']) ?>
+                            <?= Ponto::icone('chevron', 'size-4 transition-transform duration-150 text-faint', ['id' => 'icone-calendario-seta']) ?>
                         </button>
 
                         <a
@@ -166,7 +168,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
 
                 <?php if (!empty($assistente['saida_prevista'])): ?>
                     <div class="rounded-xl border border-inverse-line bg-inverse-soft/90 px-3.5 py-2 text-right">
-                        <span class="block text-[11px] text-faint">Saída prevista hoje</span>
+                        <span class="block text-xs text-faint">Saída prevista hoje</span>
                         <strong class="font-mono text-lg font-bold tabular-nums text-teal-300"><?= htmlspecialchars($assistente['saida_prevista']) ?></strong>
                     </div>
                 <?php endif; ?>
@@ -181,11 +183,11 @@ foreach (array_keys($camposBatida) as $campoDia) {
                         <span class="mt-0.5 block text-xs text-faint">Nenhum horário é esperado neste dia — o lançamento entra no espelho sem batidas.</span>
                     </div>
                 <?php else: ?>
-                <div class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4" aria-label="Andamento do dia">
+                <div class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-label="Andamento do dia">
                     <?php
                     $indicePasso = 1;
                     foreach ($camposBatida as $campo => $rotulo):
-                        $valor = RegistrarController::horaCurta($registroAtual[$campo] ?? null);
+                        $valor = Jornada::horaCurta($registroAtual[$campo] ?? null);
                         $temFoto = !empty($registroAtual['foto_' . $campo]);
                         $estado = $valor !== '' ? 'preenchida' : ($proximaBatida === $campo ? 'proxima' : 'pendente');
                         $classeCardPasso = $classesPasso[$estado];
@@ -193,8 +195,8 @@ foreach (array_keys($camposBatida) as $campoDia) {
                     ?>
                         <div class="flex flex-col justify-between gap-1.5 rounded-xl border p-3 transition-colors <?= $classeCardPasso ?>">
                             <div class="flex items-center justify-between gap-1">
-                                <span class="text-[11px] font-medium text-faint"><?= htmlspecialchars($rotulo) ?></span>
-                                <span class="font-mono text-[10px] text-muted">0<?= $indicePasso++ ?></span>
+                                <span class="text-xs font-medium text-faint"><?= htmlspecialchars($rotulo) ?></span>
+                                <span class="font-mono text-xs text-muted">0<?= $indicePasso++ ?></span>
                             </div>
                             <strong class="font-mono text-xl font-bold tracking-tight tabular-nums">
                                 <?= $valor !== '' ? htmlspecialchars($valor) : '—:—' ?>
@@ -203,19 +205,19 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                 <?php if ($temFoto): ?>
                                     <button
                                         type="button"
-                                        class="mt-0.5 inline-flex cursor-pointer items-center gap-1 self-start text-left text-[11px] font-semibold text-success hover:text-emerald-300 hover:underline focus:outline-none"
+                                        class="mt-0.5 inline-flex cursor-pointer items-center gap-1 self-start text-left text-xs font-semibold text-success hover:text-emerald-300 hover:underline focus:outline-none"
                                         data-comprovante-url="<?= htmlspecialchars($urlFoto) ?>"
                                         data-comprovante-titulo="<?= htmlspecialchars($rotulo . ' — ' . date('d/m/Y', $tsAlvo) . ' às ' . $valor) ?>"
                                     >
                                         ✓ Comprovante salvo (ver)
                                     </button>
                                 <?php else: ?>
-                                    <span class="mt-0.5 text-[11px] font-medium text-amber-400/90">Sem foto</span>
+                                    <span class="mt-0.5 text-xs font-medium text-amber-400/90">Sem foto</span>
                                 <?php endif; ?>
                             <?php elseif ($proximaBatida === $campo): ?>
-                                <span class="mt-0.5 text-[11px] font-semibold text-teal-300">● Próxima batida</span>
+                                <span class="mt-0.5 text-xs font-semibold text-teal-300">● Próxima batida</span>
                             <?php else: ?>
-                                <span class="mt-0.5 text-[11px] text-ink-soft">Aguardando</span>
+                                <span class="mt-0.5 text-xs text-ink-soft">Aguardando</span>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
@@ -274,17 +276,17 @@ foreach (array_keys($camposBatida) as $campoDia) {
 
                     <?php if ($proximaBatida !== null): ?>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-12">
-                        <label class="block min-w-0 sm:col-span-5">
-                            <span class="flex h-5 items-center justify-between text-xs font-semibold text-ink-soft">
-                                <span>Horário da batida</span>
+                        <div class="block min-w-0 sm:col-span-5">
+                            <div class="flex h-5 items-center justify-between text-xs font-semibold text-ink-soft">
+                                <label for="input-hora">Horário da batida</label>
                                 <button
                                     type="button"
                                     id="btn-agora"
-                                    class="inline-flex h-8 cursor-pointer items-center rounded-md bg-accent-soft px-2.5 font-mono text-[11px] font-bold text-accent transition-colors hover:bg-accent-soft focus:outline-none"
+                                    class="inline-flex h-8 cursor-pointer items-center rounded-md bg-accent-soft px-2.5 font-mono text-xs font-bold text-accent transition-colors hover:bg-accent-soft focus:outline-none"
                                 >
                                     Agora
                                 </button>
-                            </span>
+                            </div>
                             <input
                                 type="time" step="60"
                                 name="hora"
@@ -294,7 +296,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                 required
                                 class="mt-1.5 block w-full min-w-0 max-w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 font-mono text-sm font-semibold text-ink tabular-nums shadow-2xs transition-colors focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 disabled:cursor-not-allowed disabled:bg-canvas disabled:text-faint"
                             >
-                        </label>
+                        </div>
 
                         <label class="block min-w-0 sm:col-span-7">
                             <span class="flex h-5 items-center text-xs font-semibold text-ink-soft">Etapa da jornada</span>
@@ -312,7 +314,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                         <?= $jaLancada ? 'disabled' : '' ?>
                                     >
                                         <?= htmlspecialchars($rotulo) ?>
-                                        <?= $jaLancada ? ' (registrada às ' . RegistrarController::horaCurta($registroAtual[$campo]) . ')' : '' ?>
+                                        <?= $jaLancada ? ' (registrada às ' . Jornada::horaCurta($registroAtual[$campo]) . ')' : '' ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -323,7 +325,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                     <?php if ($proximaBatida === null): ?>
                         <div class="rounded-xl border border-line bg-surface-muted p-4 text-sm text-ink-soft">
                             Todas as 4 batidas de <strong class="font-mono font-semibold"><?= htmlspecialchars(date('d/m/Y', $tsAlvo)) ?></strong> já foram registradas.
-                            <?php if (RegistrarController::ehUltimoDiaUtilDaSemana($registroAtual['data'])): ?>
+                            <?php if (Jornada::ehUltimoDiaUtilDaSemana($registroAtual['data'])): ?>
                                 <strong class="font-semibold text-ink">Bom final de semana!</strong>
                             <?php endif; ?>
                             Para corrigir algum horário ou anexar comprovante, <a href="/jornada/editar?data=<?= $dataParam ?>" class="font-semibold text-accent hover:underline">edite este dia no Meu mês</a>.
@@ -333,13 +335,13 @@ foreach (array_keys($camposBatida) as $campoDia) {
                             <div class="flex flex-wrap items-start justify-between gap-2">
                                 <div>
                                     <span class="flex items-center gap-2 text-xs font-semibold text-ink">
-                                        <?= RegistrarController::icone('camera', 'size-4 text-accent') ?>
+                                        <?= Ponto::icone('camera', 'size-4 text-accent') ?>
                                         <span>Foto do comprovante</span>
                                     </span>
                                     <small class="mt-1 block text-xs text-muted">A IA lê a data e o horário do comprovante e preenche o lançamento; a foto fica registrada para consulta posterior.</small>
                                 </div>
                                 <label class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-semibold text-ink shadow-2xs transition-colors hover:bg-canvas focus-within:ring-2 focus-within:ring-accent">
-                                    <?= RegistrarController::icone('camera', 'size-3.5 text-muted') ?>
+                                    <?= Ponto::icone('camera', 'size-3.5 text-muted') ?>
                                     <span>Anexar foto</span>
                                     <input
                                         type="file"
@@ -405,9 +407,9 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                 class="mt-1.5 block w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-sm font-medium text-ink shadow-2xs transition-colors focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 pr-10"
                             >
                                 <option value="" disabled <?= $ehOcorrencia ? '' : 'selected' ?>>Selecione o tipo</option>
-                                <?php foreach (RegistrarController::TIPOS_LANCAMENTO as $valorTipo): ?>
+                                <?php foreach (Jornada::TIPOS_LANCAMENTO as $valorTipo): ?>
                                     <option value="<?= $valorTipo ?>" <?= $ehOcorrencia && $tipoDia === $valorTipo ? 'selected' : '' ?>>
-                                        <?= RegistrarController::ROTULOS_TIPO[$valorTipo] ?>
+                                        <?= Jornada::ROTULOS_TIPO[$valorTipo] ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -432,7 +434,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                 name="tipo"
                                 class="mt-1.5 block w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-sm font-medium text-ink shadow-2xs transition-colors focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15"
                             >
-                                <?php foreach (RegistrarController::ROTULOS_TIPO as $valor => $rotulo): ?>
+                                <?php foreach (Jornada::ROTULOS_TIPO as $valor => $rotulo): ?>
                                     <option value="<?= $valor ?>" <?= ($registroAtual['tipo'] ?? 'normal') === $valor ? 'selected' : '' ?>>
                                         <?= $rotulo ?>
                                     </option>
@@ -445,7 +447,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                         <?php
                         $numCol = 1;
                         foreach ($camposBatida as $campo => $rotulo):
-                            $valor = RegistrarController::horaCurta($registroAtual[$campo] ?? null);
+                            $valor = Jornada::horaCurta($registroAtual[$campo] ?? null);
                             $temFoto = !empty($registroAtual['foto_' . $campo]);
                             $urlFoto = '/comprovante?data=' . urlencode($registroAtual['data']) . '&campo=' . urlencode($campo);
                         ?>
@@ -454,7 +456,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                     <label for="hora-<?= $campo ?>" class="block text-xs font-semibold text-ink">
                                         <?= htmlspecialchars($rotulo) ?>
                                     </label>
-                                    <span class="font-mono text-[10px] text-faint">0<?= $numCol++ ?></span>
+                                    <span class="font-mono text-xs text-faint">0<?= $numCol++ ?></span>
                                 </div>
 
                                 <div class="flex items-end gap-2">
@@ -474,13 +476,13 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                             title="Excluir apenas <?= htmlspecialchars(mb_strtolower($rotulo, 'UTF-8')) ?>"
                                             aria-label="Excluir apenas <?= htmlspecialchars(mb_strtolower($rotulo, 'UTF-8')) ?>"
                                         >
-                                            <?= RegistrarController::icone('excluir', 'size-4') ?>
+                                            <?= Ponto::icone('excluir', 'size-4') ?>
                                         </button>
                                     <?php endif; ?>
                                 </div>
 
                                 <div data-foto-campo data-drop-zone>
-                                    <span class="block text-[11px] font-medium text-muted">Foto do comprovante</span>
+                                    <span class="block text-xs font-medium text-muted">Foto do comprovante</span>
 
                                     <?php if ($temFoto): ?>
                                         <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -502,7 +504,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                         </div>
                                     <?php else: ?>
                                         <label class="mt-1.5 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink shadow-2xs transition-colors hover:bg-surface-muted focus-within:ring-2 focus-within:ring-accent">
-                                            <?= RegistrarController::icone('camera', 'size-3.5 text-muted') ?>
+                                            <?= Ponto::icone('camera', 'size-3.5 text-muted') ?>
                                             <span>Anexar foto</span>
                                             <input
                                                 type="file"
@@ -512,7 +514,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                                 class="sr-only"
                                             >
                                         </label>
-                                        <small class="mt-1 block text-[11px] text-muted" data-status-foto></small>
+                                        <small class="mt-1 block text-xs text-muted" data-status-foto></small>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -547,7 +549,7 @@ foreach (array_keys($camposBatida) as $campoDia) {
                                 form="form-excluir-dia"
                                 class="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-danger-line bg-surface px-4 py-2.5 text-sm font-semibold text-danger-ink shadow-2xs transition-colors hover:border-danger-line hover:bg-danger-soft hover:text-danger-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-danger sm:w-auto"
                             >
-                                <?= RegistrarController::icone('excluir', 'size-4') ?>
+                                <?= Ponto::icone('excluir', 'size-4') ?>
                                 Excluir dia
                             </button>
                         <?php endif; ?>
@@ -604,4 +606,6 @@ foreach (array_keys($camposBatida) as $campoDia) {
             <?php endif; ?>
         </div>
     </article>
+
+    <?php require __DIR__ . '/_historico.php'; ?>
 </section>

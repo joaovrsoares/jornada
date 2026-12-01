@@ -32,7 +32,7 @@
                     required
                     class="app-input"
                 >
-                <small class="mt-1.5 block text-[11px] text-muted">Mínimo de 8 caracteres.</small>
+                <small class="mt-1.5 block text-xs text-muted">Mínimo de 8 caracteres.</small>
             </div>
 
             <div>

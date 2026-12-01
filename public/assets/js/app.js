@@ -1,5 +1,10 @@
 'use strict';
 
+/* Impressão do relatório (substitui o antigo onclick inline, bloqueado pela CSP). */
+document.querySelectorAll('[data-imprimir]').forEach((botao) => {
+    botao.addEventListener('click', () => window.print());
+});
+
 const btnAgora = document.getElementById('btn-agora');
 const inputHora = document.getElementById('input-hora');
 
@@ -111,12 +116,18 @@ if (widgetCalendario) {
 
                 btnMes.className = `${baseMes} ${varMes}`;
                 btnMes.textContent = rotuloCurto;
-                btnMes.addEventListener('click', () => {
+                btnMes.tabIndex = ativo ? 0 : -1;
+                btnMes.addEventListener('click', (evento) => {
                     if (escopo === 'mes') {
                         irParaMes(anoMesCand);
                     } else {
                         mesVisivel = idx;
                         renderizarCalendario();
+
+                        // Veio do teclado: continua a navegação na grade de dias.
+                        if (evento.detail === 0) {
+                            focarDiaAtivo();
+                        }
                     }
                 });
                 gradeMeses.appendChild(btnMes);
@@ -135,6 +146,10 @@ if (widgetCalendario) {
         }
 
         const mesStr = String(mesVisivel + 1).padStart(2, '0');
+        const mesVisivelIso = `${anoVisivel}-${mesStr}`;
+        const diaAtivo = escopo === 'dia' && dataSelecionada.startsWith(mesVisivelIso)
+            ? Number(dataSelecionada.slice(8, 10))
+            : (hojeIso.startsWith(mesVisivelIso) ? Number(hojeIso.slice(8, 10)) : 1);
 
         for (let dia = 1; dia <= totalDiasMes; dia++) {
             const diaStr = String(dia).padStart(2, '0');
@@ -147,6 +162,8 @@ if (widgetCalendario) {
 
             const btnDia = document.createElement('button');
             btnDia.type = 'button';
+            btnDia.dataset.dia = String(dia);
+            btnDia.dataset.coluna = String((primeiroDiaSemana + dia - 1) % 7);
 
             const baseBtn = 'flex h-10 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl font-mono text-xs tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500';
             let varianteBtn = 'text-zinc-200 hover:bg-zinc-800 hover:text-white';
@@ -156,10 +173,11 @@ if (widgetCalendario) {
             } else if (ehHoje) {
                 varianteBtn = 'border border-teal-500/60 bg-zinc-800/90 font-bold text-teal-300 hover:bg-zinc-800';
             } else if (fimDeSemana) {
-                varianteBtn = 'bg-zinc-900/50 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200';
+                varianteBtn = 'bg-zinc-900/50 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200';
             }
 
             btnDia.className = `${baseBtn} ${varianteBtn}`;
+            btnDia.tabIndex = dia === diaAtivo ? 0 : -1;
 
             const partesRotulo = [`${diaStr}/${mesStr}/${anoVisivel}`];
             if (ehHoje) partesRotulo.push('hoje');
@@ -215,6 +233,101 @@ if (widgetCalendario) {
         renderizarCalendario();
     };
 
+    const focarDiaAtivo = () => {
+        const alvo = grade?.querySelector('button[tabindex="0"]') || grade?.querySelector('button');
+
+        if (alvo) {
+            alvo.focus();
+        }
+    };
+
+    const mudarMesComFoco = (delta, diaReferencia) => {
+        mudarMes(delta);
+
+        const botoes = grade ? Array.from(grade.querySelectorAll('button')) : [];
+        if (botoes.length === 0) {
+            return;
+        }
+
+        const alvo = botoes[Math.min(Math.max(diaReferencia - 1, 0), botoes.length - 1)];
+        botoes.forEach((botao) => {
+            botao.tabIndex = -1;
+        });
+        alvo.tabIndex = 0;
+        alvo.focus();
+    };
+
+    if (gradeMeses) {
+        gradeMeses.addEventListener('keydown', (evento) => {
+            const botoes = Array.from(gradeMeses.querySelectorAll('button'));
+            const indice = botoes.indexOf(document.activeElement);
+
+            if (indice < 0) {
+                return;
+            }
+
+            let destino = null;
+            switch (evento.key) {
+                case 'ArrowRight': destino = indice + 1; break;
+                case 'ArrowLeft': destino = indice - 1; break;
+                case 'ArrowDown': destino = indice + 6; break;
+                case 'ArrowUp': destino = indice - 6; break;
+                case 'Home': destino = 0; break;
+                case 'End': destino = botoes.length - 1; break;
+                default: return;
+            }
+
+            evento.preventDefault();
+            destino = Math.max(0, Math.min(botoes.length - 1, destino));
+            botoes.forEach((botao) => {
+                botao.tabIndex = -1;
+            });
+            botoes[destino].tabIndex = 0;
+            botoes[destino].focus();
+        });
+    }
+
+    if (grade) {
+        grade.addEventListener('keydown', (evento) => {
+            const botoes = Array.from(grade.querySelectorAll('button'));
+            const indice = botoes.indexOf(document.activeElement);
+
+            if (indice < 0) {
+                return;
+            }
+
+            const dia = Number(botoes[indice].dataset.dia || '1');
+            const coluna = Number(botoes[indice].dataset.coluna || '0');
+            let destino = null;
+
+            switch (evento.key) {
+                case 'ArrowRight': destino = indice + 1; break;
+                case 'ArrowLeft': destino = indice - 1; break;
+                case 'ArrowDown': destino = indice + 7; break;
+                case 'ArrowUp': destino = indice - 7; break;
+                case 'Home': destino = indice - coluna; break;
+                case 'End': destino = indice + (6 - coluna); break;
+                case 'PageUp':
+                    evento.preventDefault();
+                    mudarMesComFoco(-1, dia);
+                    return;
+                case 'PageDown':
+                    evento.preventDefault();
+                    mudarMesComFoco(1, dia);
+                    return;
+                default: return;
+            }
+
+            evento.preventDefault();
+            destino = Math.max(0, Math.min(botoes.length - 1, destino));
+            botoes.forEach((botao) => {
+                botao.tabIndex = -1;
+            });
+            botoes[destino].tabIndex = 0;
+            botoes[destino].focus();
+        });
+    }
+
     if (btnMesAnt) {
         btnMesAnt.addEventListener('click', () => mudarMes(-1));
     }
@@ -236,6 +349,11 @@ if (widgetCalendario) {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && painel && !painel.classList.contains('hidden')) {
             alternarPainel(false);
+
+            // Devolve o foco ao botão que abriu o calendário.
+            if (btnToggle) {
+                btnToggle.focus();
+            }
         }
     });
 

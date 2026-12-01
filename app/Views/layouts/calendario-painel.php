@@ -1,5 +1,6 @@
 <div
     id="painel-calendario"
+    role="region"
     class="mt-4 hidden rounded-2xl border border-inverse-line bg-inverse-strong p-4 text-white shadow-xl"
     aria-label="Calendário"
 >
@@ -13,7 +14,7 @@
             >
                 ‹
             </button>
-            <strong id="cal-titulo" class="min-w-40 text-center text-sm font-bold text-white"></strong>
+            <strong id="cal-titulo" class="min-w-40 text-center text-sm font-bold text-white" aria-live="polite"></strong>
             <button
                 type="button"
                 id="cal-proximo-mes"
@@ -33,9 +34,9 @@
         </button>
     </div>
 
-    <div id="cal-grade-meses" class="mb-3.5 grid grid-cols-6 gap-1 border-b border-inverse-line pb-3 sm:grid-cols-12"></div>
+    <div id="cal-grade-meses" role="group" aria-label="Meses do ano" class="mb-3.5 grid grid-cols-6 gap-1 border-b border-inverse-line pb-3 sm:grid-cols-12"></div>
 
-    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted">
+    <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted">
         <span>Dom</span>
         <span>Seg</span>
         <span>Ter</span>
@@ -45,9 +46,9 @@
         <span>Sáb</span>
     </div>
 
-    <div id="cal-grade" class="mt-1.5 grid grid-cols-7 gap-1"></div>
+    <div id="cal-grade" role="group" aria-label="Dias do mês" class="mt-1.5 grid grid-cols-7 gap-1"></div>
 
-    <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-inverse-line pt-3 text-[11px] text-faint">
+    <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-inverse-line pt-3 text-xs text-faint">
         <div class="flex flex-wrap items-center gap-3">
             <span class="inline-flex items-center gap-1.5">
                 <span class="size-2 rounded-full bg-success"></span>
@@ -66,6 +67,6 @@
                 <span>Falta</span>
             </span>
         </div>
-        <span id="cal-dica" class="text-[11px] text-muted"></span>
+        <span id="cal-dica" class="text-xs text-muted"></span>
     </div>
 </div>

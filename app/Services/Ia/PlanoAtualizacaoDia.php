@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Ia;
 
-use App\Controllers\RegistrarController;
+use App\Dominio\Jornada;
+
 
 final class PlanoAtualizacaoDia
 {
@@ -21,7 +22,7 @@ final class PlanoAtualizacaoDia
      */
     public static function calcular(array $existente, array $dia): array
     {
-        $campos = array_keys(RegistrarController::CAMPOS_BATIDA);
+        $campos = array_keys(Jornada::CAMPOS_BATIDA);
         $camposMudados = [];
         $fotosRemover = [];
         $fotosMover = [];
@@ -29,8 +30,8 @@ final class PlanoAtualizacaoDia
         $fotosTotal = 0;
 
         foreach ($campos as $campo) {
-            if (RegistrarController::paraMinutos($existente[$campo] ?? null)
-                !== RegistrarController::paraMinutos($dia[$campo] ?? null)
+            if (Jornada::paraMinutos($existente[$campo] ?? null)
+                !== Jornada::paraMinutos($dia[$campo] ?? null)
             ) {
                 $camposMudados[] = $campo;
             }
@@ -46,7 +47,7 @@ final class PlanoAtualizacaoDia
                 continue;
             }
 
-            $minutoFoto = RegistrarController::paraMinutos($existente[$campo] ?? null);
+            $minutoFoto = Jornada::paraMinutos($existente[$campo] ?? null);
             $destino = null;
 
             if ($minutoFoto !== null) {
@@ -55,7 +56,7 @@ final class PlanoAtualizacaoDia
                         continue;
                     }
 
-                    if (RegistrarController::paraMinutos($dia[$outro] ?? null) === $minutoFoto
+                    if (Jornada::paraMinutos($dia[$outro] ?? null) === $minutoFoto
                         && empty($existente['foto_' . $outro])
                     ) {
                         $destino = $outro;

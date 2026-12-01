@@ -16,6 +16,7 @@ use App\Services\Ia\ResumoImportacao;
 use App\Services\Ia\SessaoLeituraIa;
 use App\Services\Ia\ProcessadorArquivo;
 use App\Services\Ia\ProvedorFactory;
+use App\Dominio\Jornada;
 
 class IaImportacaoController extends IaBaseController
 {
@@ -25,7 +26,7 @@ class IaImportacaoController extends IaBaseController
         $sessao = SessaoLeituraIa::carregar((int) Auth::id());
         $tipo = ($_GET['tipo'] ?? '') === 'documento' ? 'documento' : 'folha';
         $mesSelecionado = (string) ($_GET['mes'] ?? $this->mesPadrao());
-        if (!RegistrarController::mesValido($mesSelecionado)) {
+        if (!Jornada::mesValido($mesSelecionado)) {
             $mesSelecionado = $this->mesPadrao();
         }
         $voltar = $this->voltarSeguro(
@@ -53,7 +54,7 @@ class IaImportacaoController extends IaBaseController
         }
 
         $mes = (string) ($_POST['mes'] ?? $this->mesPadrao());
-        if (!RegistrarController::mesValido($mes)) {
+        if (!Jornada::mesValido($mes)) {
             $mes = $this->mesPadrao();
         }
 

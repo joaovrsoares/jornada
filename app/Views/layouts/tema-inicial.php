@@ -1,8 +1,9 @@
 <?php
 /** @var string $tema */
 $tema = \App\Services\Tema::normalizar($tema ?? null);
+$nonceCsp = \App\Core\Security::nonce();
 ?>
-<script>
+<script nonce="<?= htmlspecialchars($nonceCsp, ENT_QUOTES, 'UTF-8') ?>">
 (() => {
     const raiz = document.documentElement;
     const sistema = window.matchMedia('(prefers-color-scheme: dark)');

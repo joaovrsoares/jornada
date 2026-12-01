@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
+use App\Services\LimiteTentativasLogin;
 use PDOException;
 
 class AuthController extends Controller
@@ -37,11 +38,20 @@ class AuthController extends Controller
             return;
         }
 
+        $limite = new LimiteTentativasLogin();
+
+        if (!$limite->permitir($email)) {
+            http_response_code(429);
+            $this->renderizarLogin($email, 'Muitas tentativas de entrada. Aguarde alguns minutos e tente novamente.');
+            return;
+        }
+
         $stmt = Database::connection()->prepare(
-            'SELECT id, nome, sobrenome, email, senha_hash, carga_diaria_minutos, tolerancia_minutos, tema
+            "SELECT id, nome, sobrenome, email, senha_hash, carga_diaria_minutos, tolerancia_minutos, tema,
+                    DATE(criado_em) AS criado_em_data
              FROM usuarios
              WHERE email = :email
-             LIMIT 1'
+             LIMIT 1"
         );
         $stmt->execute(['email' => $email]);
         $usuario = $stmt->fetch();
@@ -55,9 +65,12 @@ class AuthController extends Controller
         $senhaConfere = password_verify($senha, $hashParaVerificar);
 
         if (!$usuario || $hash === '' || !$senhaConfere) {
+            $limite->registrarFalha($email);
             $this->renderizarLogin($email, 'E-mail ou senha inválidos.');
             return;
         }
+
+        $limite->limpar($email);
 
         unset($usuario['senha_hash']);
 
@@ -105,11 +118,11 @@ class AuthController extends Controller
 
         $erros = [];
 
-        if (strlen($nome) < 2 || strlen($nome) > 100) {
+        if (mb_strlen($nome) < 2 || mb_strlen($nome) > 100) {
             $erros[] = 'Informe um nome entre 2 e 100 caracteres.';
         }
 
-        if (strlen($sobrenome) < 2 || strlen($sobrenome) > 100) {
+        if (mb_strlen($sobrenome) < 2 || mb_strlen($sobrenome) > 100) {
             $erros[] = 'Informe um sobrenome entre 2 e 100 caracteres.';
         }
 
@@ -188,8 +201,9 @@ class AuthController extends Controller
         }
 
         $stmt = $pdo->prepare(
-            'SELECT id, nome, sobrenome, email, carga_diaria_minutos, tolerancia_minutos, tema
-             FROM usuarios WHERE id = :id LIMIT 1'
+            "SELECT id, nome, sobrenome, email, carga_diaria_minutos, tolerancia_minutos, tema,
+                    DATE(criado_em) AS criado_em_data
+             FROM usuarios WHERE id = :id LIMIT 1"
         );
         $stmt->execute(['id' => $id]);
         $usuario = $stmt->fetch();

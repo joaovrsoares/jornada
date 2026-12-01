@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Ia;
 
-use App\Controllers\RegistrarController;
+use App\Dominio\Jornada;
+use App\Repositorios\HistoricoPonto;
 use App\Services\ComprovanteStorage;
 use PDO;
 use Throwable;
@@ -31,6 +32,7 @@ final class ImportadorFolha
 
         $fotosParaRemover = [];
         $storage = new ComprovanteStorage();
+        $historico = new HistoricoPonto($this->pdo);
 
         $this->pdo->beginTransaction();
 
@@ -40,9 +42,7 @@ final class ImportadorFolha
             $mes = NormalizadorFolha::mesDosDias($dias);
 
             if ($mes !== null) {
-                $stmtFolgas = $this->pdo->prepare(
-                    "DELETE FROM registros_ponto
-                     WHERE usuario_id = :usuario_id
+                $condicaoFolgas = "usuario_id = :usuario_id
                        AND data LIKE :mes
                        AND tipo = 'folga'
                        AND entrada IS NULL
@@ -53,31 +53,55 @@ final class ImportadorFolha
                        AND foto_saida_intervalo IS NULL
                        AND foto_retorno_intervalo IS NULL
                        AND foto_saida IS NULL
-                       AND DAYOFWEEK(data) IN (1, 7)"
+                       AND DAYOFWEEK(data) IN (1, 7)";
+
+                $stmtSelecionadas = $this->pdo->prepare(
+                    "SELECT * FROM registros_ponto WHERE {$condicaoFolgas} FOR UPDATE"
+                );
+                $stmtSelecionadas->execute([
+                    'usuario_id' => $usuarioId,
+                    'mes' => $mes . '-%',
+                ]);
+                $folgasRemovidas = $stmtSelecionadas->fetchAll();
+
+                $stmtFolgas = $this->pdo->prepare(
+                    "DELETE FROM registros_ponto WHERE {$condicaoFolgas}"
                 );
                 $stmtFolgas->execute([
                     'usuario_id' => $usuarioId,
                     'mes' => $mes . '-%',
                 ]);
                 $resultado['folgas_fim_semana_removidas'] = $stmtFolgas->rowCount();
+
+                foreach ($folgasRemovidas as $folga) {
+                    $historico->registrar(
+                        $usuarioId,
+                        (int) $folga['id'],
+                        (string) $folga['data'],
+                        'ia',
+                        'excluido',
+                        HistoricoPonto::snapshot($folga),
+                        null
+                    );
+                }
             }
 
             foreach ($dias as $dia) {
                 $data = (string) ($dia['data'] ?? '');
 
-                if (!RegistrarController::dataValida($data)) {
+                if (!Jornada::dataValida($data)) {
                     continue;
                 }
 
                 $tipo = (string) ($dia['tipo'] ?? 'normal');
-                if (!array_key_exists($tipo, RegistrarController::ROTULOS_TIPO)) {
+                if (!array_key_exists($tipo, Jornada::ROTULOS_TIPO)) {
                     $tipo = 'normal';
                 }
 
                 $tempos = [];
-                foreach (array_keys(RegistrarController::CAMPOS_BATIDA) as $campo) {
-                    $tempos[$campo] = RegistrarController::paraMinutos($dia[$campo] ?? null) !== null
-                        ? RegistrarController::horaCurta((string) $dia[$campo])
+                foreach (array_keys(Jornada::CAMPOS_BATIDA) as $campo) {
+                    $tempos[$campo] = Jornada::paraMinutos($dia[$campo] ?? null) !== null
+                        ? Jornada::horaCurta((string) $dia[$campo])
                         : null;
                 }
 
@@ -87,7 +111,7 @@ final class ImportadorFolha
                     $tipo = 'normal';
                 }
 
-                $fimDeSemanaIgnorado = RegistrarController::ehFimDeSemana($data)
+                $fimDeSemanaIgnorado = Jornada::ehFimDeSemana($data)
                     && !in_array($tipo, ['feriado', 'atestado', 'ferias'], true);
 
                 if ($semHorarios && ($fimDeSemanaIgnorado || $tipo === 'normal')) {
@@ -107,7 +131,21 @@ final class ImportadorFolha
                 $existente = $stmt->fetch();
 
                 if (!$existente) {
-                    $this->inserir($usuarioId, $data, $tipo, $tempos);
+                    $novoId = $this->inserir($usuarioId, $data, $tipo, $tempos);
+                    $novo = $this->buscarDoDia($usuarioId, $data);
+
+                    if ($novo !== null) {
+                        $historico->registrar(
+                            $usuarioId,
+                            $novoId,
+                            $data,
+                            'ia',
+                            'criado',
+                            null,
+                            HistoricoPonto::snapshot($novo)
+                        );
+                    }
+
                     $resultado['incluidos']++;
                     continue;
                 }
@@ -137,6 +175,20 @@ final class ImportadorFolha
                     $this->atualizarTipo($usuarioId, $data, $tipo);
                 }
 
+                $novo = $this->buscarDoDia($usuarioId, $data);
+
+                if ($novo !== null) {
+                    $historico->registrar(
+                        $usuarioId,
+                        (int) $novo['id'],
+                        $data,
+                        'ia',
+                        'atualizado',
+                        HistoricoPonto::snapshot($existente),
+                        HistoricoPonto::snapshot($novo)
+                    );
+                }
+
                 $resultado['atualizados']++;
             }
 
@@ -158,7 +210,7 @@ final class ImportadorFolha
     }
 
     /** @param array<string, ?string> $tempos */
-    private function inserir(int $usuarioId, string $data, string $tipo, array $tempos): void
+    private function inserir(int $usuarioId, string $data, string $tipo, array $tempos): int
     {
         $stmt = $this->pdo->prepare(
             'INSERT INTO registros_ponto
@@ -175,6 +227,25 @@ final class ImportadorFolha
             'retorno_intervalo' => $tempos['retorno_intervalo'],
             'saida' => $tempos['saida'],
         ]);
+
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    private function buscarDoDia(int $usuarioId, string $data): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT * FROM registros_ponto
+             WHERE usuario_id = :usuario_id AND data = :data
+             LIMIT 1'
+        );
+        $stmt->execute([
+            'usuario_id' => $usuarioId,
+            'data' => $data,
+        ]);
+
+        $registro = $stmt->fetch();
+
+        return $registro !== false ? $registro : null;
     }
 
     /**
@@ -205,7 +276,7 @@ final class ImportadorFolha
             'data' => $data,
         ];
 
-        foreach (array_keys(RegistrarController::CAMPOS_BATIDA) as $campo) {
+        foreach (array_keys(Jornada::CAMPOS_BATIDA) as $campo) {
             if (isset($fotosMover[$campo])) {
                 $sets[] = 'foto_' . $campo . ' = :foto_' . $campo;
                 $parametros['foto_' . $campo] = $fotosMover[$campo];

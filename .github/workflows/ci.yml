@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  php:
+    name: Lint e testes
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: zip, pdo_mysql
+          coverage: none
+
+      - name: Lint de todos os arquivos PHP
+        shell: bash
+        run: |
+          falhas=0
+          while IFS= read -r -d '' arquivo; do
+            php -l "$arquivo" > /dev/null || falhas=1
+          done < <(find app config public routes tests -name '*.php' -print0)
+          exit "$falhas"
+
+      - name: Testes de IA
+        run: php tests/ia/run.php
+
+      - name: Testes de segurança
+        run: php tests/seguranca/run.php
+
+      - name: Testes de domínio
+        run: php tests/dominio/run.php

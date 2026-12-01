@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\RegistrarController;
+use App\Apresentacao\Ponto;
+
 
 /** @var array<string, mixed> $item */
 /** @var string $mes */
@@ -23,7 +24,7 @@ $dataBr = date('d/m/Y', strtotime((string) $item['data']));
     title="Editar"
     aria-label="Editar registro de <?= htmlspecialchars($dataBr) ?>"
 >
-    <?= RegistrarController::icone('editar') ?>
+    <?= Ponto::icone('editar') ?>
 </a>
 <form
     method="post"
@@ -42,6 +43,6 @@ $dataBr = date('d/m/Y', strtotime((string) $item['data']));
         title="Excluir"
         aria-label="Excluir registro de <?= htmlspecialchars($dataBr) ?>"
     >
-        <?= RegistrarController::icone('excluir') ?>
+        <?= Ponto::icone('excluir') ?>
     </button>
 </form>

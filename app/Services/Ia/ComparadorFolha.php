@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Ia;
 
-use App\Controllers\RegistrarController;
 use PDO;
+use App\Dominio\Jornada;
 
 final class ComparadorFolha
 {
@@ -74,20 +74,20 @@ final class ComparadorFolha
                 'saida' => $folha['saida'] ?? null,
             ] : null;
 
-            $minutosFolha = $folhaNormalizada !== null ? RegistrarController::calcularMinutos($folhaNormalizada) : null;
-            $minutosJornada = $jornada !== null ? RegistrarController::calcularMinutos($jornada) : null;
+            $minutosFolha = $folhaNormalizada !== null ? Jornada::calcularMinutos($folhaNormalizada) : null;
+            $minutosJornada = $jornada !== null ? Jornada::calcularMinutos($jornada) : null;
 
             $saldoFolha = $folhaNormalizada !== null
-                ? RegistrarController::calcularSaldoDia($folhaNormalizada, $cargaDiaria, $tolerancia)
+                ? Jornada::calcularSaldoDia($folhaNormalizada, $cargaDiaria, $tolerancia)
                 : null;
             $saldoJornada = $jornada !== null
-                ? RegistrarController::calcularSaldoDia($jornada, $cargaDiaria, $tolerancia)
+                ? Jornada::calcularSaldoDia($jornada, $cargaDiaria, $tolerancia)
                 : null;
 
             $diferencas = [];
-            foreach (array_keys(RegistrarController::CAMPOS_BATIDA) as $campo) {
-                $a = RegistrarController::paraMinutos($folhaNormalizada[$campo] ?? null);
-                $b = RegistrarController::paraMinutos($jornada[$campo] ?? null);
+            foreach (array_keys(Jornada::CAMPOS_BATIDA) as $campo) {
+                $a = Jornada::paraMinutos($folhaNormalizada[$campo] ?? null);
+                $b = Jornada::paraMinutos($jornada[$campo] ?? null);
                 $diferencas[$campo] = ($a === null || $b === null) ? null : ($a - $b);
             }
 
@@ -95,7 +95,7 @@ final class ComparadorFolha
                 ? null
                 : ($minutosFolha - $minutosJornada);
 
-            $fimDeSemana = RegistrarController::ehFimDeSemana($data);
+            $fimDeSemana = Jornada::ehFimDeSemana($data);
             $semBatidas = !$this->temBatida($folhaNormalizada) && !$this->temBatida($jornada);
             $ocorrenciaEspecial = in_array((string) ($folhaNormalizada['tipo'] ?? 'normal'), ['feriado', 'atestado', 'ferias'], true)
                 || in_array((string) ($jornada['tipo'] ?? 'normal'), ['feriado', 'atestado', 'ferias'], true);
@@ -159,8 +159,8 @@ final class ComparadorFolha
             return false;
         }
 
-        foreach (array_keys(RegistrarController::CAMPOS_BATIDA) as $campo) {
-            if (RegistrarController::paraMinutos($registro[$campo] ?? null) !== null) {
+        foreach (array_keys(Jornada::CAMPOS_BATIDA) as $campo) {
+            if (Jornada::paraMinutos($registro[$campo] ?? null) !== null) {
                 return true;
             }
         }
@@ -190,9 +190,9 @@ final class ComparadorFolha
         }
 
         // Campos presentes em um lado e ausentes no outro contam como divergência.
-        foreach (array_keys(RegistrarController::CAMPOS_BATIDA) as $campo) {
-            $a = RegistrarController::paraMinutos($folha[$campo] ?? null);
-            $b = RegistrarController::paraMinutos($jornada[$campo] ?? null);
+        foreach (array_keys(Jornada::CAMPOS_BATIDA) as $campo) {
+            $a = Jornada::paraMinutos($folha[$campo] ?? null);
+            $b = Jornada::paraMinutos($jornada[$campo] ?? null);
 
             if ($a !== $b) {
                 return true;

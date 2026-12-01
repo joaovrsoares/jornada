@@ -33,6 +33,7 @@ $router->post('/registrar/ocorrencia', [RegistrarController::class, 'salvarOcorr
 $router->post('/registrar/excluir', [RegistrarController::class, 'excluir']);
 $router->post('/registrar/remover-foto', [RegistrarController::class, 'removerFoto']);
 $router->post('/registrar/excluir-batida', [RegistrarController::class, 'excluirBatida']);
+$router->post('/registrar/offline', [RegistrarController::class, 'sincronizarOffline']);
 
 $router->get('/comprovante', [RegistrarController::class, 'comprovante']);
 

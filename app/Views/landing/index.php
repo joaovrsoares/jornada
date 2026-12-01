@@ -16,15 +16,15 @@ declare(strict_types=1);
             <p class="mt-5 text-xs leading-relaxed text-muted">Os dados ficam na sua conta e não são compartilhados com o empregador.</p>
         </div>
 
-        <div class="landing-art" aria-label="Exemplo de um dia registrado no Jornada">
+        <div class="landing-art" role="img" aria-label="Exemplo de um dia registrado no Jornada">
             <div class="landing-timecard">
                 <div class="flex items-center justify-between border-b border-white/10 pb-4">
-                    <span class="font-mono text-[10px] font-bold tracking-[0.08em] text-teal-300">Jornada</span>
-                    <span class="font-mono text-[10px] text-zinc-400"><?= htmlspecialchars($exemploPonto['mes_ano']) ?></span>
+                    <span class="font-mono text-xs font-bold tracking-[0.08em] text-teal-300">Jornada</span>
+                    <span class="font-mono text-xs text-zinc-400"><?= htmlspecialchars($exemploPonto['mes_ano']) ?></span>
                 </div>
                 <div class="flex items-end justify-between gap-4 pt-6">
                     <div>
-                        <p class="font-mono text-[10px] text-zinc-400"><?= htmlspecialchars($exemploPonto['dia_semana']) ?></p>
+                        <p class="font-mono text-xs text-zinc-400"><?= htmlspecialchars($exemploPonto['dia_semana']) ?></p>
                         <p class="landing-day mt-1 text-3xl font-bold text-white sm:text-4xl"><?= $exemploPonto['dia'] ?></p>
                     </div>
                     <span class="landing-stamp">confere</span>
@@ -37,10 +37,10 @@ declare(strict_types=1);
                 </div>
                 <div class="flex items-end justify-between gap-4 pt-5">
                     <div>
-                        <p class="font-mono text-[10px] text-zinc-400">saldo do mês</p>
+                        <p class="font-mono text-xs text-zinc-400">saldo do mês</p>
                         <p class="mt-1 font-mono text-xl font-bold text-teal-300">+00h 50min</p>
                     </div>
-                    <span class="font-mono text-[10px] text-zinc-500">4 de 4 comprovantes</span>
+                    <span class="font-mono text-xs text-zinc-400">4 de 4 comprovantes</span>
                 </div>
             </div>
         </div>

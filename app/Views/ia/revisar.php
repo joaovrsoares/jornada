@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\RegistrarController;
 use App\Core\Csrf;
+use App\Dominio\Jornada;
+use App\Apresentacao\Ponto;
 
 /** @var array<string, mixed> $sessao */
 /** @var array<int, array<string, mixed>> $dias */
@@ -14,7 +15,7 @@ use App\Core\Csrf;
 /** @var string $tipo */
 /** @var string $voltar */
 
-$nomeMes = RegistrarController::formatarMesAno($mes);
+$nomeMes = Jornada::formatarMesAno($mes);
 $ehDocumento = ($tipo ?? 'folha') === 'documento';
 $voltar = (string) ($voltar ?? '/jornada?aba=relatorio&mes=' . $mes);
 $origemLabel = str_starts_with($voltar, '/registrar') ? 'Registrar' : 'Meu mês';
@@ -43,8 +44,8 @@ foreach ($dias as $indice => $dia) {
     }
 }
 
-$rotulosTipo = RegistrarController::ROTULOS_TIPO;
-$classesTipo = RegistrarController::CLASSES_TIPO;
+$rotulosTipo = Jornada::ROTULOS_TIPO;
+$classesTipo = Ponto::CLASSES_TIPO;
 $statusComparacao = [
     'igual' => ['Igual', 'bg-success-soft text-success-ink ring-success/20'],
     'divergente' => ['Divergente', 'bg-warning-soft text-warning-ink ring-warning/20'],
@@ -98,9 +99,9 @@ $statusComparacao = [
             <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm text-ink-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
                 <span class="flex items-center gap-2">
                     <strong class="text-xs font-semibold text-ink">Avisos da leitura</strong>
-                    <span class="inline-flex items-center rounded-md bg-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink-soft"><?= count($avisos) ?></span>
+                    <span class="inline-flex items-center rounded-md bg-canvas px-1.5 py-0.5 text-xs font-semibold text-ink-soft"><?= count($avisos) ?></span>
                 </span>
-                <?= RegistrarController::icone('chevron', 'size-4 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180') ?>
+                <?= Ponto::icone('chevron', 'size-4 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180') ?>
             </summary>
             <ul class="list-inside list-disc space-y-0.5 border-t border-line px-4 py-3 text-xs leading-relaxed text-ink-soft">
                 <?php foreach ($avisos as $aviso): ?>
@@ -136,19 +137,19 @@ $statusComparacao = [
 
         <div class="grid grid-cols-2 gap-px border-t border-inverse-line bg-inverse-soft sm:grid-cols-4">
             <div class="bg-inverse-strong px-4 py-3.5 sm:px-6">
-                <span class="block text-[11px] font-medium text-faint">Dias e ocorrências</span>
+                <span class="block text-xs font-medium text-faint">Dias e ocorrências</span>
                 <p class="mt-0.5 font-mono text-xl font-bold text-white tabular-nums"><?= count($dias) ?></p>
             </div>
             <div class="bg-inverse-strong px-4 py-3.5 sm:px-6">
-                <span class="block text-[11px] font-medium text-faint">Já existem</span>
+                <span class="block text-xs font-medium text-faint">Já existem</span>
                 <p class="mt-0.5 font-mono text-xl font-bold text-white tabular-nums"><?= $diasExistentes ?></p>
             </div>
             <div class="bg-inverse-strong px-4 py-3.5 sm:px-6">
-                <span class="block text-[11px] font-medium text-faint">Fotos a remover</span>
+                <span class="block text-xs font-medium text-faint">Fotos a remover</span>
                 <p class="mt-0.5 font-mono text-xl font-bold <?= $fotosRemovidas > 0 ? 'text-amber-300' : 'text-white' ?> tabular-nums"><?= $fotosRemovidas ?></p>
             </div>
             <div class="bg-inverse-strong px-4 py-3.5 sm:px-6">
-                <span class="block text-[11px] font-medium text-faint">Mês</span>
+                <span class="block text-xs font-medium text-faint">Mês</span>
                 <p class="mt-0.5 font-mono text-sm font-bold text-white"><?= htmlspecialchars($nomeMes) ?></p>
             </div>
         </div>
@@ -173,24 +174,26 @@ $statusComparacao = [
                 </button>
             </div>
 
-            <p class="px-5 pb-2 text-[11px] text-muted lg:hidden">Deslize a tabela para os lados para ver todos os campos.</p>
+            <p class="px-5 pb-2 text-xs text-muted lg:hidden">Deslize a tabela para os lados para ver todos os campos.</p>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[60rem] border-collapse text-sm">
-                    <thead class="bg-surface-muted text-left text-[11px] font-semibold text-muted">
+                    <caption class="sr-only">Dias e ocorrências da leitura</caption>
+                    <thead class="bg-surface-muted text-left text-xs font-semibold text-muted">
                         <tr>
-                            <th class="px-4 py-2.5">Data</th>
-                            <th class="px-3 py-2.5">Tipo</th>
-                            <th class="px-3 py-2.5">Entrada</th>
-                            <th class="px-3 py-2.5">Saída int.</th>
-                            <th class="px-3 py-2.5">Retorno</th>
-                            <th class="px-3 py-2.5">Saída</th>
-                            <th class="px-3 py-2.5">Situação</th>
-                            <th class="px-3 py-2.5"></th>
+                            <th scope="col" class="px-4 py-2.5">Data</th>
+                            <th scope="col" class="px-3 py-2.5">Tipo</th>
+                            <th scope="col" class="px-3 py-2.5">Entrada</th>
+                            <th scope="col" class="px-3 py-2.5">Saída int.</th>
+                            <th scope="col" class="px-3 py-2.5">Retorno</th>
+                            <th scope="col" class="px-3 py-2.5">Saída</th>
+                            <th scope="col" class="px-3 py-2.5">Situação</th>
+                            <th scope="col" class="px-3 py-2.5"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line" data-linhas-dias data-proximo-indice="<?= count($dias) ?>">
                         <?php foreach ($dias as $indice => $dia):
                             $data = (string) ($dia['data'] ?? '');
+                            $rotuloData = $data !== '' ? 'de ' . date('d/m/Y', strtotime($data)) : 'do novo dia';
                             $tipoDia = (string) ($dia['tipo'] ?? 'normal');
                             $existente = $data !== '' ? ($existentes[$data] ?? null) : null;
                             $tipoExistente = $existente !== null ? (string) ($existente['tipo'] ?? 'normal') : 'normal';
@@ -202,34 +205,34 @@ $statusComparacao = [
                         ?>
                             <tr data-linha-dia>
                                 <td class="px-4 py-2.5">
-                                    <input type="date" name="dias[<?= (int) $indice ?>][data]" value="<?= htmlspecialchars($data) ?>" class="block w-36 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                                    <input type="date" name="dias[<?= (int) $indice ?>][data]" value="<?= htmlspecialchars($data) ?>" aria-label="Data <?= htmlspecialchars($rotuloData) ?>" class="block w-36 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                                 </td>
                                 <td class="px-3 py-2.5">
-                                    <select name="dias[<?= (int) $indice ?>][tipo]" class="block w-32 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                                    <select name="dias[<?= (int) $indice ?>][tipo]" aria-label="Tipo <?= htmlspecialchars($rotuloData) ?>" class="block w-32 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                                         <?php foreach ($rotulosTipo as $valorTipo => $rotuloTipo): ?>
                                             <option value="<?= htmlspecialchars($valorTipo) ?>" <?= $tipoDia === $valorTipo ? 'selected' : '' ?>><?= htmlspecialchars($rotuloTipo) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </td>
                                 <td class="px-3 py-2.5">
-                                    <input type="time" step="60" name="dias[<?= (int) $indice ?>][entrada]" value="<?= htmlspecialchars((string) ($dia['entrada'] ?? '')) ?>" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                                    <input type="time" step="60" name="dias[<?= (int) $indice ?>][entrada]" value="<?= htmlspecialchars((string) ($dia['entrada'] ?? '')) ?>" aria-label="Entrada <?= htmlspecialchars($rotuloData) ?>" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                                 </td>
                                 <td class="px-3 py-2.5">
-                                    <input type="time" step="60" name="dias[<?= (int) $indice ?>][saida_intervalo]" value="<?= htmlspecialchars((string) ($dia['saida_intervalo'] ?? '')) ?>" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                                    <input type="time" step="60" name="dias[<?= (int) $indice ?>][saida_intervalo]" value="<?= htmlspecialchars((string) ($dia['saida_intervalo'] ?? '')) ?>" aria-label="Saída para intervalo <?= htmlspecialchars($rotuloData) ?>" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                                 </td>
                                 <td class="px-3 py-2.5">
-                                    <input type="time" step="60" name="dias[<?= (int) $indice ?>][retorno_intervalo]" value="<?= htmlspecialchars((string) ($dia['retorno_intervalo'] ?? '')) ?>" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                                    <input type="time" step="60" name="dias[<?= (int) $indice ?>][retorno_intervalo]" value="<?= htmlspecialchars((string) ($dia['retorno_intervalo'] ?? '')) ?>" aria-label="Retorno do intervalo <?= htmlspecialchars($rotuloData) ?>" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                                 </td>
                                 <td class="px-3 py-2.5">
-                                    <input type="time" step="60" name="dias[<?= (int) $indice ?>][saida]" value="<?= htmlspecialchars((string) ($dia['saida'] ?? '')) ?>" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                                    <input type="time" step="60" name="dias[<?= (int) $indice ?>][saida]" value="<?= htmlspecialchars((string) ($dia['saida'] ?? '')) ?>" aria-label="Saída <?= htmlspecialchars($rotuloData) ?>" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                                 </td>
                                 <td class="px-3 py-2.5">
-                                    <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset <?= $classeSituacao ?>"><?= $situacao ?></span>
+                                    <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <?= $classeSituacao ?>"><?= $situacao ?></span>
                                     <?php if ($existente !== null && $tipoExistente !== 'normal'): ?>
-                                        <span class="ml-1 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold <?= $classesTipo[$tipoExistente] ?? $classesTipo['normal'] ?>"><?= htmlspecialchars($rotulosTipo[$tipoExistente] ?? $tipoExistente) ?></span>
+                                        <span class="ml-1 inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold <?= $classesTipo[$tipoExistente] ?? $classesTipo['normal'] ?>"><?= htmlspecialchars($rotulosTipo[$tipoExistente] ?? $tipoExistente) ?></span>
                                     <?php endif; ?>
                                     <?php if ($existente !== null && (int) ($existente['fotos_total'] ?? 0) > 0): ?>
-                                        <span class="ml-1 inline-flex items-center rounded-md bg-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink-soft"><?= (int) $existente['fotos_total'] ?> foto(s)</span>
+                                        <span class="ml-1 inline-flex items-center rounded-md bg-canvas px-1.5 py-0.5 text-xs font-semibold text-ink-soft"><?= (int) $existente['fotos_total'] ?> foto(s)</span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-3 py-2.5 text-right">
@@ -245,29 +248,29 @@ $statusComparacao = [
         <template id="modelo-dia-revisao">
             <tr data-linha-dia>
                 <td class="px-4 py-2.5">
-                    <input type="date" name="dias[__INDICE__][data]" class="block w-36 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                    <input type="date" name="dias[__INDICE__][data]" aria-label="Data do novo dia" class="block w-36 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                 </td>
                 <td class="px-3 py-2.5">
-                    <select name="dias[__INDICE__][tipo]" class="block w-32 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                    <select name="dias[__INDICE__][tipo]" aria-label="Tipo do novo dia" class="block w-32 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                         <?php foreach ($rotulosTipo as $valorTipo => $rotuloTipo): ?>
                             <option value="<?= htmlspecialchars($valorTipo) ?>" <?= $valorTipo === 'normal' ? 'selected' : '' ?>><?= htmlspecialchars($rotuloTipo) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </td>
                 <td class="px-3 py-2.5">
-                    <input type="time" step="60" name="dias[__INDICE__][entrada]" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                    <input type="time" step="60" name="dias[__INDICE__][entrada]" aria-label="Entrada do novo dia" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                 </td>
                 <td class="px-3 py-2.5">
-                    <input type="time" step="60" name="dias[__INDICE__][saida_intervalo]" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                    <input type="time" step="60" name="dias[__INDICE__][saida_intervalo]" aria-label="Saída para intervalo do novo dia" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                 </td>
                 <td class="px-3 py-2.5">
-                    <input type="time" step="60" name="dias[__INDICE__][retorno_intervalo]" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                    <input type="time" step="60" name="dias[__INDICE__][retorno_intervalo]" aria-label="Retorno do intervalo do novo dia" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                 </td>
                 <td class="px-3 py-2.5">
-                    <input type="time" step="60" name="dias[__INDICE__][saida]" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
+                    <input type="time" step="60" name="dias[__INDICE__][saida]" aria-label="Saída do novo dia" class="block w-28 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15">
                 </td>
                 <td class="px-3 py-2.5">
-                    <span class="inline-flex items-center rounded-md bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-ink ring-1 ring-inset ring-warning/20">Revisar</span>
+                    <span class="inline-flex items-center rounded-md bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-ink ring-1 ring-inset ring-warning/20">Revisar</span>
                 </td>
                 <td class="px-3 py-2.5 text-right">
                     <button type="button" data-remover-dia class="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-danger-ink transition-colors hover:bg-danger-soft">Remover</button>
@@ -305,24 +308,24 @@ $statusComparacao = [
 
             <div class="grid grid-cols-2 gap-px border-b border-line bg-line lg:grid-cols-4">
                 <div class="bg-surface-muted px-4 py-3.5 sm:px-6">
-                    <span class="block text-[11px] font-medium text-muted">Total na folha</span>
-                    <p class="mt-0.5 font-mono text-lg font-bold text-ink tabular-nums"><?= RegistrarController::formatarMinutos((int) $totais['total_folha']) ?></p>
+                    <span class="block text-xs font-medium text-muted">Total na folha</span>
+                    <p class="mt-0.5 font-mono text-lg font-bold text-ink tabular-nums"><?= Jornada::formatarMinutos((int) $totais['total_folha']) ?></p>
                 </div>
                 <div class="bg-surface-muted px-4 py-3.5 sm:px-6">
-                    <span class="block text-[11px] font-medium text-muted">Total no Jornada</span>
-                    <p class="mt-0.5 font-mono text-lg font-bold text-ink tabular-nums"><?= RegistrarController::formatarMinutos((int) $totais['total_jornada']) ?></p>
+                    <span class="block text-xs font-medium text-muted">Total no Jornada</span>
+                    <p class="mt-0.5 font-mono text-lg font-bold text-ink tabular-nums"><?= Jornada::formatarMinutos((int) $totais['total_jornada']) ?></p>
                 </div>
                 <div class="bg-surface-muted px-4 py-3.5 sm:px-6">
-                    <span class="block text-[11px] font-medium text-muted">Diferença de horas</span>
-                    <p class="mt-0.5 font-mono text-lg font-bold tabular-nums <?= $totais['diferenca_total'] > 0 ? 'text-success-ink' : ($totais['diferenca_total'] < 0 ? 'text-danger' : 'text-ink') ?>"><?= RegistrarController::formatarMinutos((int) $totais['diferenca_total'], true) ?></p>
+                    <span class="block text-xs font-medium text-muted">Diferença de horas</span>
+                    <p class="mt-0.5 font-mono text-lg font-bold tabular-nums <?= $totais['diferenca_total'] > 0 ? 'text-success-ink' : ($totais['diferenca_total'] < 0 ? 'text-danger' : 'text-ink') ?>"><?= Jornada::formatarMinutos((int) $totais['diferenca_total'], true) ?></p>
                 </div>
                 <div class="bg-surface-muted px-4 py-3.5 sm:px-6">
-                    <span class="block text-[11px] font-medium text-muted">Diferença de saldo</span>
-                    <p class="mt-0.5 font-mono text-lg font-bold tabular-nums <?= $totais['diferenca_saldo'] > 0 ? 'text-success-ink' : ($totais['diferenca_saldo'] < 0 ? 'text-danger' : 'text-ink') ?>"><?= RegistrarController::formatarMinutos((int) $totais['diferenca_saldo'], true) ?></p>
+                    <span class="block text-xs font-medium text-muted">Diferença de saldo</span>
+                    <p class="mt-0.5 font-mono text-lg font-bold tabular-nums <?= $totais['diferenca_saldo'] > 0 ? 'text-success-ink' : ($totais['diferenca_saldo'] < 0 ? 'text-danger' : 'text-ink') ?>"><?= Jornada::formatarMinutos((int) $totais['diferenca_saldo'], true) ?></p>
                 </div>
             </div>
 
-            <div class="flex flex-wrap gap-x-4 gap-y-1 border-b border-line px-5 py-3 text-[11px] text-muted sm:px-6">
+            <div class="flex flex-wrap gap-x-4 gap-y-1 border-b border-line px-5 py-3 text-xs text-muted sm:px-6">
                 <span><strong class="font-semibold text-ink-soft"><?= (int) $totais['dias_folha'] ?></strong> dias na folha</span>
                 <span><strong class="font-semibold text-ink-soft"><?= (int) $totais['dias_jornada'] ?></strong> dias no Jornada</span>
                 <span><strong class="font-semibold text-warning-ink"><?= (int) $totais['divergentes'] ?></strong> divergentes</span>
@@ -332,14 +335,15 @@ $statusComparacao = [
 
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[54rem] border-collapse text-sm">
-                    <thead class="bg-surface-muted text-left text-[11px] font-semibold text-muted">
+                    <caption class="sr-only">Confronto com o Jornada</caption>
+                    <thead class="bg-surface-muted text-left text-xs font-semibold text-muted">
                         <tr>
-                            <th class="px-4 py-2.5">Data</th>
-                            <th class="px-3 py-2.5">Jornada</th>
-                            <th class="px-3 py-2.5">Folha enviada</th>
-                            <th class="px-3 py-2.5">Horas</th>
-                            <th class="px-3 py-2.5">Diferença</th>
-                            <th class="px-3 py-2.5">Situação</th>
+                            <th scope="col" class="px-4 py-2.5">Data</th>
+                            <th scope="col" class="px-3 py-2.5">Jornada</th>
+                            <th scope="col" class="px-3 py-2.5">Folha enviada</th>
+                            <th scope="col" class="px-3 py-2.5">Horas</th>
+                            <th scope="col" class="px-3 py-2.5">Diferença</th>
+                            <th scope="col" class="px-3 py-2.5">Situação</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -357,8 +361,8 @@ $statusComparacao = [
                                 }
 
                                 $horas = [];
-                                foreach (array_keys(RegistrarController::CAMPOS_BATIDA) as $campo) {
-                                    $hora = RegistrarController::horaCurta($registro[$campo] ?? null);
+                                foreach (array_keys(Jornada::CAMPOS_BATIDA) as $campo) {
+                                    $hora = Jornada::horaCurta($registro[$campo] ?? null);
                                     if ($hora !== null && $hora !== '') {
                                         $horas[] = $hora;
                                     }
@@ -371,26 +375,26 @@ $statusComparacao = [
                                 <td class="whitespace-nowrap px-4 py-2.5 font-mono text-xs font-semibold text-ink"><?= htmlspecialchars($linha['data_br']) ?></td>
                                 <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-ink-soft">
                                     <?php if ($mostrarTipoJornada): ?>
-                                        <span class="mr-1 inline-flex items-center rounded-md px-1.5 py-0.5 font-sans text-[10px] font-semibold <?= $classesTipo[$tipoJornada] ?? $classesTipo['normal'] ?>"><?= htmlspecialchars($rotulosTipo[$tipoJornada] ?? $tipoJornada) ?></span>
+                                        <span class="mr-1 inline-flex items-center rounded-md px-1.5 py-0.5 font-sans text-xs font-semibold <?= $classesTipo[$tipoJornada] ?? $classesTipo['normal'] ?>"><?= htmlspecialchars($rotulosTipo[$tipoJornada] ?? $tipoJornada) ?></span>
                                     <?php endif; ?>
                                     <?= htmlspecialchars($fmt($jornada)) ?>
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-ink">
                                     <?php if ($mostrarTipoFolha): ?>
-                                        <span class="mr-1 inline-flex items-center rounded-md px-1.5 py-0.5 font-sans text-[10px] font-semibold <?= $classesTipo[$tipoFolha] ?? $classesTipo['normal'] ?>"><?= htmlspecialchars($rotulosTipo[$tipoFolha] ?? $tipoFolha) ?></span>
+                                        <span class="mr-1 inline-flex items-center rounded-md px-1.5 py-0.5 font-sans text-xs font-semibold <?= $classesTipo[$tipoFolha] ?? $classesTipo['normal'] ?>"><?= htmlspecialchars($rotulosTipo[$tipoFolha] ?? $tipoFolha) ?></span>
                                     <?php endif; ?>
                                     <?= htmlspecialchars($fmt($folha)) ?>
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-ink-soft">
-                                    <?= $linha['minutos_jornada'] !== null ? RegistrarController::formatarMinutos((int) $linha['minutos_jornada']) : '—' ?>
+                                    <?= $linha['minutos_jornada'] !== null ? Jornada::formatarMinutos((int) $linha['minutos_jornada']) : '—' ?>
                                     /
-                                    <?= $linha['minutos_folha'] !== null ? RegistrarController::formatarMinutos((int) $linha['minutos_folha']) : '—' ?>
+                                    <?= $linha['minutos_folha'] !== null ? Jornada::formatarMinutos((int) $linha['minutos_folha']) : '—' ?>
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs <?= ($linha['diferencas']['total'] ?? 0) > 0 ? 'text-success-ink' : (($linha['diferencas']['total'] ?? 0) < 0 ? 'text-danger' : 'text-faint') ?>">
-                                    <?= $linha['diferencas']['total'] !== null ? RegistrarController::formatarMinutos((int) $linha['diferencas']['total'], true) : '—' ?>
+                                    <?= $linha['diferencas']['total'] !== null ? Jornada::formatarMinutos((int) $linha['diferencas']['total'], true) : '—' ?>
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-2.5">
-                                    <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset <?= $classe ?>"><?= $rotulo ?></span>
+                                    <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <?= $classe ?>"><?= $rotulo ?></span>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

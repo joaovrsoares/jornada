@@ -115,7 +115,7 @@ textarea {
     --app-ink: #18181b;
     --app-ink-soft: #3f3f46;
     --app-muted: #52525b;
-    --app-faint: #71717a;
+    --app-faint: #5f5f68;
     --app-accent: #0f766e;
     --app-accent-hover: #115e59;
     --app-accent-soft: #f0fdfa;
@@ -162,7 +162,7 @@ textarea {
     --app-ink: #fafafa;
     --app-ink-soft: #d4d4d8;
     --app-muted: #a1a1aa;
-    --app-faint: #71717a;
+    --app-faint: #8b8b94;
     --app-accent: #2dd4bf;
     --app-accent-hover: #5eead4;
     --app-accent-soft: #042f2e;
@@ -264,7 +264,7 @@ textarea {
         --app-ink: #18181b;
         --app-ink-soft: #3f3f46;
         --app-muted: #52525b;
-        --app-faint: #71717a;
+        --app-faint: #5f5f68;
         --app-accent: #0f766e;
         --app-accent-hover: #115e59;
         --app-accent-soft: #f0fdfa;
@@ -348,7 +348,7 @@ html.pwa-standalone .pwa-tagline {
     --landing-paper-deep: #dfe5dc;
     --landing-ink: #151a17;
     --landing-ink-soft: #465249;
-    --landing-muted: #667268;
+    --landing-muted: #525d54;
     --landing-line: #c7d1c6;
     --landing-accent: #0f766e;
     --landing-dark: #111713;

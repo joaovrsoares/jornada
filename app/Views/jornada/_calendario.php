@@ -1,15 +1,18 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\RegistrarController;
+use App\Dominio\Jornada;
+use App\Apresentacao\Ponto;
 
-$jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ?? []);
+
+$jsonMapaCalendario = Ponto::jsonMapaCalendario($mapaCalendario ?? []);
 ?>
     <article
         class="overflow-hidden rounded-2xl border border-inverse-line bg-inverse text-white shadow-md"
         id="widget-calendario"
         data-escopo="mes"
-        data-rota-base="/jornada"
+        data-rota-base="/jornada/editar"
+        data-rota-mes="/jornada"
         data-mes-selecionado="<?= htmlspecialchars($mes) ?>"
         data-hoje="<?= date('Y-m-d') ?>"
         data-registros="<?= $jsonMapaCalendario ?>"
@@ -27,9 +30,9 @@ $jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ??
                 class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-inverse-line bg-inverse-soft/90 px-3.5 text-xs font-semibold text-inverse-ink transition-colors hover:border-teal-500/60 hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                 title="Abrir calendário"
             >
-                <?= RegistrarController::icone('calendario', 'size-4 text-teal-400') ?>
+                <?= Ponto::icone('calendario', 'size-4 text-teal-400') ?>
                 Abrir calendário
-                <?= RegistrarController::icone('chevron', 'size-4 text-faint transition-transform duration-150', ['id' => 'icone-calendario-seta']) ?>
+                <?= Ponto::icone('chevron', 'size-4 text-faint transition-transform duration-150', ['id' => 'icone-calendario-seta']) ?>
             </button>
         </div>
 
@@ -39,21 +42,21 @@ $jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ??
 
         <div class="grid grid-cols-1 divide-y divide-inverse-line border-t border-inverse-line bg-inverse-strong sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <div class="px-5 py-4 sm:px-6">
-                <span class="block text-[11px] font-medium text-faint">Horas registradas</span>
+                <span class="block text-xs font-medium text-faint">Horas registradas</span>
                 <p class="mt-0.5 whitespace-nowrap font-mono text-2xl font-bold tracking-tight text-white tabular-nums">
-                    <?= RegistrarController::formatarMinutos($totalTrabalhadoMes) ?>
+                    <?= Jornada::formatarMinutos($totalTrabalhadoMes) ?>
                 </p>
-                <small class="mt-0.5 block text-[11px] text-muted">
-                    <?= count($registros) ?> <?= count($registros) === 1 ? 'dia lançado' : 'dias lançados' ?> em <?= htmlspecialchars(RegistrarController::formatarMesAno($mes)) ?>
+                <small class="mt-0.5 block text-xs text-muted">
+                    <?= count($registros) ?> <?= count($registros) === 1 ? 'dia lançado' : 'dias lançados' ?> em <?= htmlspecialchars(Jornada::formatarMesAno($mes)) ?>
                 </small>
             </div>
 
             <div class="px-5 py-4 sm:px-6">
-                <span class="block text-[11px] font-medium text-faint">Saldo do mês</span>
+                <span class="block text-xs font-medium text-faint">Saldo do mês</span>
                 <p class="mt-0.5 whitespace-nowrap font-mono text-2xl font-bold tracking-tight tabular-nums <?= $saldoMes > 0 ? 'text-success' : ($saldoMes < 0 ? 'text-danger' : 'text-white') ?>">
-                    <?= RegistrarController::formatarMinutos($saldoMes, true) ?>
+                    <?= Jornada::formatarMinutos($saldoMes, true) ?>
                 </p>
-                <small class="mt-0.5 block text-[11px] text-muted">Confronto com a jornada diária</small>
+                <small class="mt-0.5 block text-xs text-muted">Confronto com a jornada diária</small>
             </div>
         </div>
     </article>
@@ -72,9 +75,9 @@ $jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ??
                     <strong class="font-mono text-sm font-bold tabular-nums <?= $ehHoje ? 'text-accent' : 'text-ink' ?>"><?= $dia['dia'] ?></strong>
                     <span class="text-xs text-muted"><?= $dia['dia_semana'] ?></span>
                     <?php if ($ehHoje): ?>
-                        <span class="inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent ring-1 ring-inset ring-accent/20">Hoje</span>
+                        <span class="inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent ring-1 ring-inset ring-accent/20">Hoje</span>
                     <?php endif; ?>
-                    <span class="text-xs text-faint"><?= $dia['rotulo_estado'] ?></span>
+                    <span class="text-xs <?= $dia['feriado'] !== null ? 'font-semibold text-info-ink' : 'text-faint' ?>" <?php if ($dia['feriado'] !== null): ?>title="<?= htmlspecialchars($dia['feriado']) ?>"<?php endif; ?>><?= $dia['rotulo_estado'] ?></span>
                 </div>
                 <a
                     href="<?= $urlEditar ?>"
@@ -82,7 +85,7 @@ $jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ??
                     title="Lançar ponto"
                     aria-label="Lançar ponto de <?= htmlspecialchars($dia['dia']) ?>"
                 >
-                    <?= RegistrarController::icone('editar') ?>
+                    <?= Ponto::icone('editar') ?>
                 </a>
             </article>
         <?php else:
@@ -95,19 +98,20 @@ $jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ??
         <article class="hidden overflow-hidden rounded-2xl border border-line bg-surface shadow-2xs lg:block">
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-left text-sm">
+                    <caption class="sr-only">Lançamentos do mês</caption>
                     <thead>
                         <tr class="border-b border-line bg-surface-muted/90 text-xs font-semibold text-ink-soft">
-                            <th class="px-4 py-3 whitespace-nowrap">Data</th>
-                            <th class="px-3 py-3 whitespace-nowrap">Tipo</th>
-                            <th class="px-3 py-3 whitespace-nowrap">Entrada</th>
-                            <th class="px-3 py-3 whitespace-nowrap">Saída int.</th>
-                            <th class="px-3 py-3 whitespace-nowrap">Retorno</th>
-                            <th class="px-3 py-3 whitespace-nowrap">Saída</th>
-                            <th class="px-3 py-3 whitespace-nowrap">Total</th>
-                            <th class="px-3 py-3 whitespace-nowrap">Saldo</th>
-                            <th class="px-3 py-3 whitespace-nowrap">Comprovante</th>
-                            <th class="px-3 py-3 whitespace-nowrap">Obs.</th>
-                            <th class="px-4 py-3 text-right whitespace-nowrap">Ações</th>
+                            <th scope="col" class="px-4 py-3 whitespace-nowrap">Data</th>
+                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Tipo</th>
+                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Entrada</th>
+                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Saída int.</th>
+                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Retorno</th>
+                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Saída</th>
+                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Total</th>
+                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Saldo</th>
+                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Comprovante</th>
+                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Obs.</th>
+                            <th scope="col" class="px-4 py-3 text-right whitespace-nowrap">Ações</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -123,11 +127,11 @@ $jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ??
                                     <strong class="font-semibold text-ink-soft"><?= htmlspecialchars($dia['dia']) ?></strong>
                                     <span class="ml-1 font-sans text-xs text-muted"><?= $dia['dia_semana'] ?></span>
                                     <?php if ($ehHoje): ?>
-                                        <span class="ml-1 inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent ring-1 ring-inset ring-accent/20">Hoje</span>
+                                        <span class="ml-1 inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent ring-1 ring-inset ring-accent/20">Hoje</span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-3 py-2.5 whitespace-nowrap">
-                                    <span class="inline-flex items-center rounded-md bg-canvas px-2 py-0.5 text-xs font-medium text-ink-soft ring-1 ring-inset ring-line"><?= $dia['rotulo_estado'] ?></span>
+                                    <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset <?= $dia['feriado'] !== null ? 'bg-info-soft text-info-ink ring-info/20' : 'bg-canvas text-ink-soft ring-line' ?>" <?php if ($dia['feriado'] !== null): ?>title="<?= htmlspecialchars($dia['feriado']) ?>"<?php endif; ?>><?= $dia['rotulo_estado'] ?></span>
                                 </td>
                                 <td class="px-3 py-2.5 font-mono text-xs text-faint">—</td>
                                 <td class="px-3 py-2.5 font-mono text-xs text-faint">—</td>
@@ -144,7 +148,7 @@ $jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ??
                                         title="Lançar ponto"
                                         aria-label="Lançar ponto de <?= htmlspecialchars($dia['dia']) ?>"
                                     >
-                                        <?= RegistrarController::icone('editar') ?>
+                                        <?= Ponto::icone('editar') ?>
                                     </a>
                                 </td>
                             </tr>
@@ -157,7 +161,7 @@ $jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ??
                                     <strong class="font-semibold text-ink"><?= htmlspecialchars(date('d/m', $ts)) ?></strong>
                                     <span class="ml-1 font-sans text-xs text-muted"><?= $diaSem ?></span>
                                     <?php if ($ehHoje): ?>
-                                        <span class="ml-1 inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent ring-1 ring-inset ring-accent/20">Hoje</span>
+                                        <span class="ml-1 inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent ring-1 ring-inset ring-accent/20">Hoje</span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-3 py-2.5 whitespace-nowrap">
@@ -165,16 +169,16 @@ $jsonMapaCalendario = RegistrarController::jsonMapaCalendario($mapaCalendario ??
                                         <?= htmlspecialchars($item['rotulo_tipo']) ?>
                                     </span>
                                 </td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= RegistrarController::renderizarCelulaBatida($item, 'entrada') ?></td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= RegistrarController::renderizarCelulaBatida($item, 'saida_intervalo') ?></td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= RegistrarController::renderizarCelulaBatida($item, 'retorno_intervalo') ?></td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= RegistrarController::renderizarCelulaBatida($item, 'saida') ?></td>
+                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'entrada') ?></td>
+                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'saida_intervalo') ?></td>
+                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'retorno_intervalo') ?></td>
+                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'saida') ?></td>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums">
-                                    <strong class="font-semibold text-ink"><?= RegistrarController::formatarMinutos($item['minutos_trabalhados']) ?></strong>
+                                    <strong class="font-semibold text-ink"><?= Jornada::formatarMinutos($item['minutos_trabalhados']) ?></strong>
                                 </td>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums">
                                     <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold <?= $item['classe_saldo'] ?>">
-                                        <?= $item['saldo_minutos'] === null ? 'Aberto' : RegistrarController::formatarMinutos($item['saldo_minutos'], true) ?>
+                                        <?= $item['saldo_minutos'] === null ? 'Aberto' : Jornada::formatarMinutos($item['saldo_minutos'], true) ?>
                                     </span>
                                 </td>
                                 <td class="px-3 py-2.5 whitespace-nowrap">

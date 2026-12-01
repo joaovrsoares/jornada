@@ -9,11 +9,12 @@ use App\Core\Controller;
 use App\Core\Database;
 use App\Services\CategoriasAjustes;
 use App\Services\Tema;
+use App\Dominio\Jornada;
 
 class ConfiguracoesController extends Controller
 {
     /**
-     * @return array{id: int, nome: string, sobrenome: string, nome_completo: string, email: ?string, carga_diaria_minutos: int, tolerancia_minutos: int, tema: string}
+     * @return array{id: int, nome: string, sobrenome: string, nome_completo: string, email: ?string, carga_diaria_minutos: int, tolerancia_minutos: int, tema: string, criado_em_data: ?string}
      */
     public static function obterUsuario(): array
     {
@@ -31,6 +32,9 @@ class ConfiguracoesController extends Controller
             'carga_diaria_minutos' => (int) ($usuario['carga_diaria_minutos'] ?? 480),
             'tolerancia_minutos' => (int) ($usuario['tolerancia_minutos'] ?? 10),
             'tema' => Tema::normalizar($usuario['tema'] ?? null),
+            'criado_em_data' => isset($usuario['criado_em_data']) && $usuario['criado_em_data'] !== ''
+                ? (string) $usuario['criado_em_data']
+                : null,
         ];
     }
 
@@ -48,7 +52,7 @@ class ConfiguracoesController extends Controller
             'sobrenome' => $usuario['sobrenome'],
             'nomeCompleto' => $usuario['nome_completo'],
             'email' => $usuario['email'],
-            'cargaHoraria' => RegistrarController::formatarHora($minutos),
+            'cargaHoraria' => Jornada::formatarHora($minutos),
             'tolerancia' => $usuario['tolerancia_minutos'],
             'tema' => $usuario['tema'],
         ]);
@@ -58,7 +62,7 @@ class ConfiguracoesController extends Controller
     {
         $nome = trim((string) ($_POST['nome'] ?? ''));
         $sobrenome = trim((string) ($_POST['sobrenome'] ?? ''));
-        $minutosTotais = max(1, RegistrarController::paraMinutos($_POST['carga_horaria'] ?? null) ?? 480);
+        $minutosTotais = max(1, Jornada::paraMinutos($_POST['carga_horaria'] ?? null) ?? 480);
         $tolerancia = max(0, min(60, (int) ($_POST['tolerancia_minutos'] ?? 10)));
         $usuarioId = Auth::id();
 
@@ -72,7 +76,7 @@ class ConfiguracoesController extends Controller
             return;
         }
 
-        if (strlen($nome) > 100 || strlen($sobrenome) > 100) {
+        if (mb_strlen($nome) > 100 || mb_strlen($sobrenome) > 100) {
             $this->redirecionarCategoria(CategoriasAjustes::PERFIL, ['erro' => 'Nome e sobrenome devem ter no máximo 100 caracteres.']);
             return;
         }

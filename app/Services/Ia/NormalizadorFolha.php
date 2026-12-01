@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Ia;
 
-use App\Controllers\RegistrarController;
+use App\Dominio\Jornada;
+
 
 final class NormalizadorFolha
 {
@@ -19,7 +20,7 @@ final class NormalizadorFolha
      */
     public static function normalizar(array $diasBrutos, string $mesReferencia): array
     {
-        $mesReferencia = RegistrarController::mesValido($mesReferencia) ? $mesReferencia : date('Y-m');
+        $mesReferencia = Jornada::mesValido($mesReferencia) ? $mesReferencia : date('Y-m');
         $avisos = [];
         $erros = [];
         $porData = [];
@@ -51,7 +52,7 @@ final class NormalizadorFolha
             }
 
             $horas = [];
-            foreach (RegistrarController::CAMPOS_BATIDA as $campo => $rotulo) {
+            foreach (Jornada::CAMPOS_BATIDA as $campo => $rotulo) {
                 $valorHora = $bruto[$campo] ?? null;
                 $horas[$campo] = ValoresIa::hora($valorHora);
                 if ($horas[$campo] === null && !ValoresIa::horaAusente($valorHora)) {
@@ -99,7 +100,7 @@ final class NormalizadorFolha
             if (
                 !$temHorario
                 && $problemas === []
-                && \App\Controllers\RegistrarController::ehFimDeSemana($data)
+                && \App\Dominio\Jornada::ehFimDeSemana($data)
                 && !in_array($linha['tipo'], ['feriado', 'atestado', 'ferias'], true)
             ) {
                 $ignorouFimDeSemana = true;
@@ -107,7 +108,7 @@ final class NormalizadorFolha
             }
 
             if ($temHorario) {
-                $erroSequencia = \App\Controllers\RegistrarController::validarBatidas($linha);
+                $erroSequencia = \App\Dominio\Jornada::validarBatidas($linha);
                 if ($erroSequencia !== null) {
                     $linha['problemas'][] = $erroSequencia;
                 }
@@ -116,7 +117,7 @@ final class NormalizadorFolha
             if (isset($porData[$data])) {
                 $avisos[] = 'A data ' . self::dataBr($data) . ' apareceu mais de uma vez; os horários foram combinados.';
 
-                foreach (array_keys(RegistrarController::CAMPOS_BATIDA) as $campo) {
+                foreach (array_keys(Jornada::CAMPOS_BATIDA) as $campo) {
                     if ($linha[$campo] !== null) {
                         $porData[$data][$campo] = $linha[$campo];
                     }

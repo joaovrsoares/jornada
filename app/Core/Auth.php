@@ -36,7 +36,7 @@ final class Auth
     }
 
     /**
-     * @return array{id: int, nome: string, sobrenome: string, nome_completo: string, email: ?string, carga_diaria_minutos: int, tolerancia_minutos: int, tema: string}|null
+     * @return array{id: int, nome: string, sobrenome: string, nome_completo: string, email: ?string, carga_diaria_minutos: int, tolerancia_minutos: int, tema: string, criado_em_data: ?string}|null
      */
     public static function usuario(): ?array
     {
@@ -57,6 +57,9 @@ final class Auth
         $usuario['nome'] = (string) ($usuario['nome'] ?? '');
         $usuario['sobrenome'] = (string) ($usuario['sobrenome'] ?? '');
         $usuario['nome_completo'] = trim($usuario['nome'] . ' ' . $usuario['sobrenome']);
+        $usuario['criado_em_data'] = isset($usuario['criado_em_data']) && $usuario['criado_em_data'] !== ''
+            ? (string) $usuario['criado_em_data']
+            : date('Y-m-d');
 
         self::$usuario = $usuario;
         self::$carregado = true;
@@ -168,10 +171,11 @@ final class Auth
         }
 
         $stmt = Database::connection()->prepare(
-            'SELECT id, nome, sobrenome, email, carga_diaria_minutos, tolerancia_minutos, tema
+            "SELECT id, nome, sobrenome, email, carga_diaria_minutos, tolerancia_minutos, tema,
+                    DATE(criado_em) AS criado_em_data
              FROM usuarios
              WHERE id = :id
-             LIMIT 1'
+             LIMIT 1"
         );
         $stmt->execute(['id' => $id]);
         $usuario = $stmt->fetch();
@@ -194,6 +198,9 @@ final class Auth
             'carga_diaria_minutos' => (int) $usuario['carga_diaria_minutos'],
             'tolerancia_minutos' => (int) $usuario['tolerancia_minutos'],
             'tema' => Tema::normalizar($usuario['tema'] ?? null),
+            'criado_em_data' => isset($usuario['criado_em_data']) && $usuario['criado_em_data'] !== ''
+                ? (string) $usuario['criado_em_data']
+                : null,
         ];
     }
 }

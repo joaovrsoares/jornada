@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Ia;
 
-use App\Controllers\RegistrarController;
 use DateTimeImmutable;
+use App\Dominio\Jornada;
 
 final class ExpansorPeriodos
 {
@@ -83,6 +83,6 @@ final class ExpansorPeriodos
 
     private static function rotulo(string $tipo): string
     {
-        return RegistrarController::ROTULOS_TIPO[$tipo] ?? $tipo;
+        return Jornada::ROTULOS_TIPO[$tipo] ?? $tipo;
     }
 }

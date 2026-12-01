@@ -86,7 +86,7 @@ $vincularLegado = $vincularLegado ?? false;
                     class="app-input"
                     placeholder="voce@exemplo.com"
                 >
-                <small class="mt-1.5 block text-[11px] text-muted">Será o seu login. Não compartilhamos seu e-mail.</small>
+                <small class="mt-1.5 block text-xs text-muted">Será o seu login. Não compartilhamos seu e-mail.</small>
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -101,7 +101,7 @@ $vincularLegado = $vincularLegado ?? false;
                         required
                         class="app-input"
                     >
-                    <small class="mt-1.5 block text-[11px] text-muted">Mínimo de 8 caracteres.</small>
+                    <small class="mt-1.5 block text-xs text-muted">Mínimo de 8 caracteres.</small>
                 </div>
 
                 <div>

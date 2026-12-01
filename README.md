@@ -16,7 +16,7 @@
   </picture>
 </p>
 
-O Jornada mantém um histórico de todos os pontos que você bate durante o dia, com a foto dos comprovantes, para que você possa comparar com o espelho do RH no final do mês.
+O Jornada mantém um histórico de todos os pontos que você bate durante o dia, com a foto dos comprovantes, para que você possa comparar com o espelho do RH no final do mês. Se a conexão cair, o ponto fica guardado no aparelho e é sincronizado automaticamente quando a internet voltar.
 
 Você pode testar o Jornada em <a href="https://jornada.joaovrsoares.dev/">jornada.joaovrsoares.dev</a>. No celular, também é possível adicionar à tela inicial como aplicativo.
 

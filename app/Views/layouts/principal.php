@@ -1,10 +1,10 @@
 <?php
     declare (strict_types=1);
 
-    use App\Controllers\RegistrarController;
     use App\Core\Auth;
     use App\Core\Csrf;
 use App\Services\Tema;
+use App\Apresentacao\Ponto;
 
     /** @var string $conteudo */
     /** @var string|null $titulo */
@@ -39,7 +39,7 @@ use App\Services\Tema;
     $navDesktopAtivo = 'bg-surface font-semibold text-ink shadow-2xs ring-1 ring-line';
     $navDesktopInativo = 'font-medium text-ink-soft hover:text-ink';
 
-    $navMobileBase = 'flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] transition-colors focus:outline-none';
+    $navMobileBase = 'flex flex-col items-center justify-center gap-1 py-1.5 text-xs transition-colors focus:outline-none';
     $navMobileAtivo = 'font-semibold text-accent';
     $navMobileInativo = 'font-medium text-muted hover:text-ink';
 ?>
@@ -47,14 +47,18 @@ use App\Services\Tema;
 <html lang="pt-br" class="h-full<?= $tema === 'escuro' ? ' dark' : '' ?>" data-tema="<?= htmlspecialchars($tema) ?>">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title><?= htmlspecialchars($titulo ?? 'Jornada') ?> — Jornada</title>
     <?php require __DIR__ . '/identidade-visual.php'; ?>
     <?php require __DIR__ . '/tema-inicial.php'; ?>
     <link rel="stylesheet" href="/assets/css/app.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/app.css') ?>">
 </head>
 
-<body class="flex min-h-dvh flex-col bg-canvas pb-[calc(5rem+env(safe-area-inset-bottom))] font-sans text-base leading-normal text-ink antialiased selection:bg-accent-soft selection:text-accent md:pb-0 print:bg-surface print:pb-0">
+<body data-usuario-id="<?= (int) ($usuarioAtual['id'] ?? 0) ?>" data-usuario-nome="<?= htmlspecialchars($primeiroNome) ?>" class="flex min-h-dvh flex-col bg-canvas pb-[calc(5rem+env(safe-area-inset-bottom))] font-sans text-base leading-normal text-ink antialiased selection:bg-accent-soft selection:text-accent md:pb-0 print:bg-surface print:pb-0">
+    <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-lg">
+        Pular para o conteúdo
+    </a>
+
     <header class="app-glass sticky top-0 z-30 border-b border-line print:hidden">
         <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
             <div class="flex items-center gap-3">
@@ -68,7 +72,7 @@ use App\Services\Tema;
                     >
                     <div class="flex flex-col">
                         <span class="text-base font-bold tracking-tight text-ink leading-none">Jornada</span>
-                        <span class="pwa-tagline mt-0.5 font-mono text-[10px] font-medium text-muted">ponto &amp; auditoria</span>
+                        <span class="pwa-tagline mt-0.5 font-mono text-xs font-medium text-muted">ponto &amp; auditoria</span>
                     </div>
                 </a>
             </div>
@@ -126,7 +130,7 @@ use App\Services\Tema;
     >
                     <div class="border-b border-line px-4 py-3.5">
                         <p class="truncate text-sm font-bold text-ink"><?= htmlspecialchars($nomeUsuario) ?></p>
-                        <p class="mt-0.5 truncate text-[11px] text-muted"><?= htmlspecialchars($emailUsuario !== '' ? $emailUsuario : 'Conta Jornada') ?></p>
+                        <p class="mt-0.5 truncate text-xs text-muted"><?= htmlspecialchars($emailUsuario !== '' ? $emailUsuario : 'Conta Jornada') ?></p>
                     </div>
 
                     <div class="p-1.5">
@@ -134,7 +138,7 @@ use App\Services\Tema;
                             href="/configuracoes"
                             class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-canvas hover:text-ink focus:outline-none focus-visible:bg-canvas focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                         >
-                            <?= RegistrarController::icone('ajustes', 'size-4 text-muted') ?>
+                            <?= Ponto::icone('ajustes', 'size-4 text-muted') ?>
                             Ajustes
                         </a>
 
@@ -160,7 +164,7 @@ use App\Services\Tema;
             <span class="font-mono text-xs text-muted tabular-nums"><?= date('d/m/Y') ?></span>
         </header>
 
-        <main class="flex-1">
+        <main id="conteudo" class="flex-1">
             <h1 class="sr-only"><?= htmlspecialchars($titulo ?? 'Jornada') ?></h1>
             <?= $conteudo ?>
         </main>
@@ -186,12 +190,12 @@ use App\Services\Tema;
             </a>
 
             <a href="/jornada<?= $sufixoMes ?>" class="<?= $navMobileBase ?> <?= $emMeuMes ? $navMobileAtivo : $navMobileInativo ?>" <?= $emMeuMes ? 'aria-current="page"' : '' ?>>
-                <?= RegistrarController::icone('calendario', 'size-5') ?>
+                <?= Ponto::icone('calendario', 'size-5') ?>
                 <span>Meu mês</span>
             </a>
 
             <a href="/configuracoes" class="<?= $navMobileBase ?> <?= $emConfig ? $navMobileAtivo : $navMobileInativo ?>" <?= $emConfig ? 'aria-current="page"' : '' ?>>
-                <?= RegistrarController::icone('ajustes', 'size-5') ?>
+                <?= Ponto::icone('ajustes', 'size-5') ?>
                 <span>Ajustes</span>
             </a>
         </div>
@@ -199,6 +203,7 @@ use App\Services\Tema;
 
     <dialog
         id="modal-comprovante"
+        aria-labelledby="modal-titulo"
         class="m-auto w-full max-w-xl overflow-hidden rounded-2xl border border-inverse-line bg-inverse p-0 text-white shadow-2xl backdrop:bg-inverse-strong/70 backdrop:backdrop-blur-[2px]"
     >
         <header class="flex items-center justify-between gap-4 border-b border-inverse-line bg-inverse px-5 py-3.5">
@@ -273,5 +278,7 @@ use App\Services\Tema;
     <script src="/assets/js/pwa.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/pwa.js') ?>"></script>
     <script src="/assets/js/app.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/app.js') ?>"></script>
     <script src="/assets/js/ia-comprovante.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/ia-comprovante.js') ?>"></script>
+    <script src="/assets/js/acessibilidade.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/acessibilidade.js') ?>"></script>
+    <script src="/assets/js/fila-ponto.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/fila-ponto.js') ?>"></script>
 </body>
 </html>

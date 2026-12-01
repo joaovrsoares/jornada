@@ -7,6 +7,8 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
+use App\Dominio\Feriados;
+use App\Dominio\Jornada;
 
 class HomeController extends Controller
 {
@@ -28,6 +30,7 @@ class HomeController extends Controller
         $usuarioId = $usuario['id'];
         $cargaDiaria = $usuario['carga_diaria_minutos'];
         $tolerancia = $usuario['tolerancia_minutos'];
+        $criadoEm = $usuario['criado_em_data'] ?? null;
 
         $stmtTodos = $pdo->prepare(
             'SELECT * FROM registros_ponto WHERE usuario_id = :usuario_id ORDER BY data DESC'
@@ -42,8 +45,8 @@ class HomeController extends Controller
         $saldoAcumulado = 0;
 
         foreach ($todos as &$r) {
-            $r['minutos_trabalhados'] = RegistrarController::calcularMinutos($r);
-            $r['saldo_minutos'] = RegistrarController::calcularSaldoDia($r, $cargaDiaria, $tolerancia);
+            $r['minutos_trabalhados'] = Jornada::calcularMinutos($r);
+            $r['saldo_minutos'] = Jornada::calcularSaldoDia($r, $cargaDiaria, $tolerancia);
 
             if ($r['saldo_minutos'] !== null) {
                 $saldoAcumulado += $r['saldo_minutos'];
@@ -60,7 +63,7 @@ class HomeController extends Controller
         }
         unset($r);
 
-        $registroHoje = RegistrarController::REGISTRO_VAZIO + [
+        $registroHoje = Jornada::REGISTRO_VAZIO + [
             'data' => $hoje,
             'minutos_trabalhados' => 0,
             'saldo_minutos' => null,
@@ -75,7 +78,7 @@ class HomeController extends Controller
             }
         }
 
-        $proximaBatida = RegistrarController::proximaBatida($registroHoje);
+        $proximaBatida = Jornada::proximaBatida($registroHoje);
 
         $this->view('home/index', [
             'titulo' => 'Painel',
@@ -83,14 +86,14 @@ class HomeController extends Controller
             'mesAtual' => $mesAtual,
             'registroHoje' => $registroHoje,
             'proximaBatida' => $proximaBatida,
-            'statusHoje' => RegistrarController::statusComprovacao($registroHoje),
-            'assistente' => RegistrarController::calcularAssistenteDia($registroHoje, $cargaDiaria, $saldoAnteriorMes),
+            'statusHoje' => Jornada::statusComprovacao($registroHoje),
+            'assistente' => Jornada::calcularAssistenteDia($registroHoje, $cargaDiaria, $saldoAnteriorMes),
             'minutosMes' => $minutosMes,
             'diasMes' => $diasMes,
             'saldoMes' => $saldoMes,
             'saldoAcumulado' => $saldoAcumulado,
-            'semana' => self::montarSemana($todos, $hoje),
-            'pendencias' => self::montarPendencias(self::indexarPorData($registrosMes), $mesAtual, $hoje),
+            'semana' => self::montarSemana($todos, $hoje, $criadoEm),
+            'pendencias' => self::montarPendencias(self::indexarPorData($registrosMes), $mesAtual, $hoje, $criadoEm),
         ]);
     }
 
@@ -115,8 +118,8 @@ class HomeController extends Controller
 
         return [
             'dia' => (int) date('j', $timestamp),
-            'dia_semana' => mb_strtolower(RegistrarController::DIAS_SEMANA_COMPLETOS[$diaSemana], 'UTF-8'),
-            'mes_ano' => mb_strtolower(RegistrarController::formatarMesAno(date('Y-m', $timestamp)), 'UTF-8'),
+            'dia_semana' => mb_strtolower(Jornada::DIAS_SEMANA_COMPLETOS[$diaSemana], 'UTF-8'),
+            'mes_ano' => mb_strtolower(Jornada::formatarMesAno(date('Y-m', $timestamp)), 'UTF-8'),
         ];
     }
 
@@ -137,7 +140,7 @@ class HomeController extends Controller
      * @param array<int, array<string, mixed>> $registros
      * @return array{inicio: string, fim: string, dias: array<int, array{data: string, dia_semana: string, dia: string, estado: string, registro: ?array<string, mixed>, url: string}>}
      */
-    private static function montarSemana(array $registros, string $hoje): array
+    private static function montarSemana(array $registros, string $hoje, ?string $criadoEm = null): array
     {
         $porData = self::indexarPorData($registros);
         $inicioTs = strtotime('monday this week', strtotime($hoje));
@@ -159,6 +162,11 @@ class HomeController extends Controller
                 } elseif (!empty($registro['entrada'])) {
                     $estado = 'andamento';
                 }
+            } elseif ($criadoEm !== null && $data < $criadoEm) {
+                // Dias anteriores ao cadastro não são pendência do usuário.
+                $estado = 'fora_conta';
+            } elseif (Feriados::ehFeriado($data)) {
+                $estado = 'feriado';
             } elseif ($data > $hoje) {
                 $estado = 'futuro';
             } elseif ($data < $hoje) {
@@ -167,7 +175,7 @@ class HomeController extends Controller
 
             $dias[] = [
                 'data' => $data,
-                'dia_semana' => RegistrarController::DIAS_SEMANA[(int) date('w', $ts)],
+                'dia_semana' => Jornada::DIAS_SEMANA[(int) date('w', $ts)],
                 'dia' => date('d/m', $ts),
                 'estado' => $estado,
                 'registro' => $registro,
@@ -191,7 +199,7 @@ class HomeController extends Controller
      * @param array<string, array<string, mixed>> $porData
      * @return array{em_aberto: array<int, array{data: string, proxima: ?string}>, sem_foto: array<int, array{data: string, faltando: int}>, faltas: array<int, string>}
      */
-    private static function montarPendencias(array $porData, string $mes, string $hoje): array
+    private static function montarPendencias(array $porData, string $mes, string $hoje, ?string $criadoEm = null): array
     {
         $emAberto = [];
         $semFoto = [];
@@ -202,11 +210,11 @@ class HomeController extends Controller
             }
 
             if (empty($r['saida'])) {
-                $emAberto[] = ['data' => $data, 'proxima' => RegistrarController::proximaBatida($r)];
+                $emAberto[] = ['data' => $data, 'proxima' => Jornada::proximaBatida($r)];
                 continue;
             }
 
-            $comp = RegistrarController::statusComprovacao($r);
+            $comp = Jornada::statusComprovacao($r);
             if ($comp['batidas'] > 0 && $comp['fotos'] < $comp['batidas']) {
                 $semFoto[] = [
                     'data' => $data,
@@ -220,6 +228,11 @@ class HomeController extends Controller
 
         $primeiraData = $porData === [] ? null : min(array_keys($porData));
 
+        // Não aponta como falta o período anterior ao cadastro na conta.
+        if ($primeiraData !== null && $criadoEm !== null && $criadoEm > $primeiraData) {
+            $primeiraData = $criadoEm;
+        }
+
         $faltas = [];
         if ($primeiraData !== null) {
             $cursor = strtotime($mes . '-01');
@@ -231,7 +244,11 @@ class HomeController extends Controller
 
                 // Só dias úteis, a partir do primeiro lançamento do mês (evita
                 // apontar como falta o período anterior ao início do uso).
-                if ($diaSemana >= 1 && $diaSemana <= 5 && $data >= $primeiraData && !isset($porData[$data])) {
+                if ($diaSemana >= 1 && $diaSemana <= 5
+                    && $data >= $primeiraData
+                    && !isset($porData[$data])
+                    && !Feriados::ehFeriado($data)
+                ) {
                     $faltas[] = $data;
                 }
 

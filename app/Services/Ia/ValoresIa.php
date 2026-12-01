@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Ia;
 
-use App\Controllers\RegistrarController;
+use App\Dominio\Jornada;
+
 
 final class ValoresIa
 {
@@ -37,7 +38,7 @@ final class ValoresIa
         }
 
         if (preg_match('/^(\d{1,2})[\/.-](\d{1,2})$/', $texto, $m) === 1) {
-            $referencia = $mesReferencia !== null && RegistrarController::mesValido($mesReferencia)
+            $referencia = $mesReferencia !== null && Jornada::mesValido($mesReferencia)
                 ? $mesReferencia
                 : date('Y-m');
             [$ano, $mes] = array_map('intval', explode('-', $referencia));

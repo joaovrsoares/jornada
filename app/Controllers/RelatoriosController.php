@@ -6,13 +6,14 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Services\RelatorioMensal;
+use App\Dominio\Jornada;
 
 class RelatoriosController extends Controller
 {
     public function index(): void
     {
         $mesInput = (string) ($_GET['mes'] ?? date('Y-m'));
-        $mes = RegistrarController::mesValido($mesInput) ? $mesInput : date('Y-m');
+        $mes = Jornada::mesValido($mesInput) ? $mesInput : date('Y-m');
 
         $this->redirect('/jornada?aba=relatorio&mes=' . urlencode($mes));
     }
@@ -52,17 +53,17 @@ class RelatoriosController extends Controller
         foreach ($dados['registros'] as $registro) {
             $saldoStr = $registro['saldo_minutos'] === null
                 ? 'Em andamento'
-                : RegistrarController::formatarMinutos((int) $registro['saldo_minutos'], true);
-            $comp = RegistrarController::statusComprovacao($registro);
+                : Jornada::formatarMinutos((int) $registro['saldo_minutos'], true);
+            $comp = Jornada::statusComprovacao($registro);
 
             $linha([
                 date('d/m/Y', strtotime((string) $registro['data'])),
                 $registro['tipo'],
-                RegistrarController::horaCurta($registro['entrada'] ?? null),
-                RegistrarController::horaCurta($registro['saida_intervalo'] ?? null),
-                RegistrarController::horaCurta($registro['retorno_intervalo'] ?? null),
-                RegistrarController::horaCurta($registro['saida'] ?? null),
-                RegistrarController::formatarMinutos((int) $registro['minutos_trabalhados']),
+                Jornada::horaCurta($registro['entrada'] ?? null),
+                Jornada::horaCurta($registro['saida_intervalo'] ?? null),
+                Jornada::horaCurta($registro['retorno_intervalo'] ?? null),
+                Jornada::horaCurta($registro['saida'] ?? null),
+                Jornada::formatarMinutos((int) $registro['minutos_trabalhados']),
                 $saldoStr,
                 $comp['rotulo'],
                 $registro['observacao'] ?? '',
@@ -77,8 +78,8 @@ class RelatoriosController extends Controller
             '',
             '',
             '',
-            RegistrarController::formatarMinutos($dados['totalTrabalhado']),
-            RegistrarController::formatarMinutos($dados['saldoLiquido'], true),
+            Jornada::formatarMinutos($dados['totalTrabalhado']),
+            Jornada::formatarMinutos($dados['saldoLiquido'], true),
             '',
             '',
         ]);

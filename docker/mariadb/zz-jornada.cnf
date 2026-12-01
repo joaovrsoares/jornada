@@ -1,0 +1,4 @@
+# O MariaDB roda no mesmo container do nginx/PHP; não precisa aceitar
+# conexões de outros containers da rede docker_web.
+[mysqld]
+bind-address = 127.0.0.1

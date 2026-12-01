@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\RegistrarController;
 use App\Services\CategoriasAjustes;
+use App\Apresentacao\Ponto;
 
 /** @var string|null $categoria */
 $categoriaAtual = $categoria ?? null;
@@ -48,7 +48,7 @@ $categorias = CategoriasAjustes::todas();
                             class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent <?= $categoriaConteudo === $chave ? 'bg-accent-soft font-semibold text-accent' : 'font-medium text-ink-soft hover:bg-surface-muted hover:text-ink' ?>"
                             <?= $categoriaConteudo === $chave ? 'aria-current="page"' : '' ?>
                         >
-                            <?= RegistrarController::icone($item['icone'], 'size-4 shrink-0') ?>
+                            <?= Ponto::icone($item['icone'], 'size-4 shrink-0') ?>
                             <?= htmlspecialchars($item['rotulo']) ?>
                         </a>
                     <?php endforeach; ?>
@@ -68,7 +68,7 @@ $categorias = CategoriasAjustes::todas();
                             class="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-accent/40 hover:bg-accent-soft/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                             <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-muted ring-1 ring-inset ring-line">
-                                <?= RegistrarController::icone($item['icone'], 'size-5') ?>
+                                <?= Ponto::icone($item['icone'], 'size-5') ?>
                             </span>
                             <span class="min-w-0 flex-1">
                                 <span class="block text-sm font-bold text-ink"><?= htmlspecialchars($item['rotulo']) ?></span>

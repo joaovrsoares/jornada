@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#f5f5f4" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
     <title>Sem conexão — Jornada</title>
@@ -15,6 +15,10 @@
 
         * {
             box-sizing: border-box;
+        }
+
+        [hidden] {
+            display: none !important;
         }
 
         body {
@@ -52,10 +56,10 @@
             gap: 0.45rem;
             margin-bottom: 1.5rem;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 700;
             letter-spacing: 0.04em;
-            color: #71717a;
+            color: #52525b;
         }
 
         .ponto {
@@ -79,6 +83,20 @@
             line-height: 1.65;
         }
 
+        .contexto {
+            margin-top: 0.5rem;
+            color: #18181b;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .punch-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-top: 1.25rem;
+        }
+
         button {
             width: 100%;
             margin-top: 1.5rem;
@@ -96,9 +114,83 @@
             background: #115e59;
         }
 
-        button:focus-visible {
+        button:focus-visible,
+        a:focus-visible {
             outline: 3px solid rgb(13 148 136 / 0.35);
             outline-offset: 2px;
+        }
+
+        .punch {
+            margin-top: 0;
+            border: 1px solid #d6d3d1;
+            background: #fafaf9;
+            color: #18181b;
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 0.9rem 0.75rem;
+        }
+
+        .punch:hover {
+            background: #f0fdfa;
+            border-color: #0f766e;
+            color: #0f766e;
+        }
+
+        .punch.destaque {
+            border-color: #0f766e;
+            background: #f0fdfa;
+            color: #0f766e;
+        }
+
+        .status {
+            min-height: 1.4rem;
+            margin-top: 1rem;
+            color: #0f766e;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .fila {
+            margin-top: 0.5rem;
+            color: #52525b;
+            font-size: 0.78rem;
+        }
+
+        .aviso {
+            margin-top: 1rem;
+            color: #92400e;
+            font-size: 0.82rem;
+        }
+
+        .link {
+            display: inline-flex;
+            width: 100%;
+            align-items: center;
+            justify-content: center;
+            margin-top: 0.75rem;
+            border: 1px solid #d6d3d1;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            color: #18181b;
+            font-size: 0.88rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .link:hover {
+            background: #fafaf9;
+        }
+
+        #offline-recarregar {
+            margin-top: 0.75rem;
+        }
+
+        small {
+            display: block;
+            margin-top: 1.25rem;
+            color: #52525b;
+            font-size: 0.75rem;
+            line-height: 1.5;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -119,8 +211,13 @@
 
             .marca,
             p,
-            small {
+            small,
+            .fila {
                 color: #a1a1aa;
+            }
+
+            .contexto {
+                color: #fafafa;
             }
 
             button {
@@ -131,13 +228,36 @@
             button:hover {
                 background: #5eead4;
             }
-        }
 
-        small {
-            display: block;
-            margin-top: 1.25rem;
-            color: #a1a1aa;
-            font-size: 0.7rem;
+            .punch {
+                background: #27272a;
+                border-color: #3f3f46;
+                color: #fafafa;
+            }
+
+            .punch:hover,
+            .punch.destaque {
+                background: #042f2e;
+                border-color: #2dd4bf;
+                color: #5eead4;
+            }
+
+            .status {
+                color: #5eead4;
+            }
+
+            .aviso {
+                color: #fcd34d;
+            }
+
+            .link {
+                border-color: #3f3f46;
+                color: #fafafa;
+            }
+
+            .link:hover {
+                background: #27272a;
+            }
         }
     </style>
 </head>
@@ -145,10 +265,166 @@
     <main>
         <img src="/assets/brand/app-icon-192.png?v=20261129" alt="" width="72" height="72">
         <span class="marca"><span class="ponto" aria-hidden="true"></span> JORNADA</span>
-        <h1>Você está offline</h1>
-        <p>Não foi possível conectar. Seus registros continuam salvos; verifique a internet e tente novamente.</p>
-        <button type="button" onclick="window.location.reload()">Tentar novamente</button>
-        <small>O Jornada volta a funcionar assim que a conexão for restabelecida.</small>
+        <h1>Sem conexão</h1>
+        <p>Você pode registrar o ponto agora: ele fica guardado no aparelho e é enviado quando a internet voltar.</p>
+        <p id="offline-usuario" class="contexto"></p>
+
+        <div id="offline-pontos" class="punch-grid" hidden>
+            <button type="button" class="punch" data-campo="entrada">Entrada</button>
+            <button type="button" class="punch" data-campo="saida_intervalo">Saída para intervalo</button>
+            <button type="button" class="punch" data-campo="retorno_intervalo">Retorno do intervalo</button>
+            <button type="button" class="punch" data-campo="saida">Saída</button>
+        </div>
+
+        <p id="offline-aviso" class="aviso" hidden></p>
+        <p id="offline-status" class="status" role="status" aria-live="polite"></p>
+        <p id="offline-fila" class="fila" hidden></p>
+
+        <a class="link" href="/">Abrir o Jornada</a>
+        <button type="button" id="offline-recarregar">Tentar novamente</button>
+        <small>A foto do comprovante precisa de conexão; você pode anexá-la depois em Meu mês.</small>
     </main>
+
+    <script>
+        (() => {
+            const CHAVE_FILA = 'jornada.filaPonto';
+            const CHAVE_USUARIO = 'jornada.usuario';
+            const ROTULOS = {
+                entrada: 'Entrada',
+                saida_intervalo: 'Saída para intervalo',
+                retorno_intervalo: 'Retorno do intervalo',
+                saida: 'Saída',
+            };
+
+            const ler = (chave, padrao) => {
+                try {
+                    const valor = localStorage.getItem(chave);
+                    return valor ? (JSON.parse(valor) ?? padrao) : padrao;
+                } catch {
+                    return padrao;
+                }
+            };
+
+            const gravar = (chave, valor) => {
+                try {
+                    localStorage.setItem(chave, JSON.stringify(valor));
+                    return true;
+                } catch {
+                    return false;
+                }
+            };
+
+            const usuario = ler(CHAVE_USUARIO, null);
+            const pontos = document.getElementById('offline-pontos');
+            const aviso = document.getElementById('offline-aviso');
+            const status = document.getElementById('offline-status');
+            const filaEl = document.getElementById('offline-fila');
+            const contexto = document.getElementById('offline-usuario');
+
+            const dataBr = new Date().toLocaleDateString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+                weekday: 'long',
+                day: '2-digit',
+                month: '2-digit',
+            });
+
+            const dataAgora = () => new Date().toLocaleDateString('sv-SE', {
+                timeZone: 'America/Sao_Paulo',
+            });
+
+            const horaAgora = () => new Date().toLocaleTimeString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+                hour12: false,
+                hourCycle: 'h23',
+                hour: '2-digit',
+                minute: '2-digit',
+            });
+
+            const novoId = () => (typeof window.crypto?.randomUUID === 'function'
+                ? window.crypto.randomUUID()
+                : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+
+            const contarFila = () => {
+                const itens = ler(CHAVE_FILA, []);
+                if (!Array.isArray(itens) || !usuario || !usuario.id) {
+                    return 0;
+                }
+
+                return itens.filter((item) => Number(item.usuarioId) === Number(usuario.id)).length;
+            };
+
+            const atualizarFila = () => {
+                const total = contarFila();
+
+                if (total > 0) {
+                    filaEl.hidden = false;
+                    filaEl.textContent = `${total} ponto(s) aguardando conexão. Abra o Jornada quando ela voltar para sincronizar.`;
+                } else {
+                    filaEl.hidden = true;
+                }
+            };
+
+            if (usuario && usuario.id) {
+                contexto.textContent = `${usuario.nome ? usuario.nome + ' · ' : ''}${dataBr}`;
+                pontos.hidden = false;
+
+                if (usuario.proxima && pontos.querySelector(`[data-campo="${usuario.proxima}"]`)) {
+                    const botao = pontos.querySelector(`[data-campo="${usuario.proxima}"]`);
+                    botao.classList.add('destaque');
+                    botao.setAttribute('title', 'Próxima batida');
+                    botao.setAttribute('aria-label', `${ROTULOS[usuario.proxima]} (próxima batida)`);
+                }
+            } else {
+                contexto.textContent = dataBr;
+                aviso.hidden = false;
+                aviso.textContent = 'Abra o Jornada com internet ao menos uma vez para ativar o registro offline.';
+            }
+
+            pontos.querySelectorAll('button[data-campo]').forEach((botao) => {
+                botao.addEventListener('click', () => {
+                    if (!usuario || !usuario.id) {
+                        return;
+                    }
+
+                    const campo = botao.dataset.campo;
+                    const hora = horaAgora();
+                    const itens = ler(CHAVE_FILA, []);
+                    const lista = Array.isArray(itens) ? itens : [];
+
+                    lista.push({
+                        id: novoId(),
+                        usuarioId: Number(usuario.id),
+                        data: dataAgora(),
+                        campo,
+                        hora,
+                        criadoEm: new Date().toISOString(),
+                        origem: 'offline-page',
+                    });
+
+                    if (!gravar(CHAVE_FILA, lista)) {
+                        status.textContent = 'Não foi possível guardar o ponto neste navegador.';
+                        return;
+                    }
+
+                    status.textContent = `${ROTULOS[campo]} de ${hora} guardada no dispositivo.`;
+                    atualizarFila();
+                });
+            });
+
+            document.getElementById('offline-recarregar').addEventListener('click', () => {
+                window.location.reload();
+            });
+
+            if (navigator.onLine) {
+                status.textContent = 'Conexão disponível: abra o Jornada para enviar os pontos guardados.';
+            }
+
+            window.addEventListener('online', () => {
+                status.textContent = 'Conexão disponível: abra o Jornada para sincronizar.';
+            });
+
+            atualizarFila();
+        })();
+    </script>
 </body>
 </html>

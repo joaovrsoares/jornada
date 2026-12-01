@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\RegistrarController;
+use App\Dominio\Jornada;
+use App\Apresentacao\Ponto;
+
 
 /** @var array<string, mixed> $item */
 /** @var bool $ehHoje */
@@ -9,7 +11,7 @@ use App\Controllers\RegistrarController;
 /** @var string $mes */
 
 $ts = strtotime((string) $item['data']);
-$diaSem = RegistrarController::DIAS_SEMANA[(int) date('w', $ts)];
+$diaSem = Jornada::DIAS_SEMANA[(int) date('w', $ts)];
 ?>
 <article class="rounded-xl border bg-surface shadow-2xs <?= $ehHoje ? 'border-accent/30' : 'border-line' ?>">
     <div class="px-4 py-3.5">
@@ -18,14 +20,14 @@ $diaSem = RegistrarController::DIAS_SEMANA[(int) date('w', $ts)];
                 <strong class="font-mono text-sm font-bold text-ink tabular-nums"><?= htmlspecialchars(date('d/m/Y', $ts)) ?></strong>
                 <span class="text-xs text-muted"><?= $diaSem ?></span>
                 <?php if ($ehHoje): ?>
-                    <span class="inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent ring-1 ring-inset ring-accent/20">Hoje</span>
+                    <span class="inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent ring-1 ring-inset ring-accent/20">Hoje</span>
                 <?php endif; ?>
-                <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium <?= $item['classe_tipo'] ?>">
+                <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium <?= $item['classe_tipo'] ?>">
                     <?= htmlspecialchars($item['rotulo_tipo']) ?>
                 </span>
             </div>
             <span
-                class="inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-[11px] font-semibold <?= $item['classe_comprovacao'] ?>"
+                class="inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-xs font-semibold <?= $item['classe_comprovacao'] ?>"
                 title="<?= htmlspecialchars($item['texto_comprovacao']) ?>"
             >
                 <?= htmlspecialchars($item['rotulo_comprovacao']) ?>
@@ -33,11 +35,11 @@ $diaSem = RegistrarController::DIAS_SEMANA[(int) date('w', $ts)];
         </header>
 
         <dl class="mt-3 grid grid-cols-4 divide-x divide-line overflow-hidden rounded-lg border border-line bg-surface-muted">
-            <?php foreach (RegistrarController::CAMPOS_BATIDA_CURTOS as $campo => $rotuloCurto): ?>
+            <?php foreach (Ponto::CAMPOS_BATIDA_CURTOS as $campo => $rotuloCurto): ?>
                 <div class="min-w-0 px-2.5 py-2">
-                    <dt class="truncate text-[10px] font-medium text-muted"><?= $rotuloCurto ?></dt>
+                    <dt class="truncate text-xs font-medium text-muted"><?= $rotuloCurto ?></dt>
                     <dd class="mt-0.5 font-mono text-sm font-semibold text-ink tabular-nums">
-                        <?= RegistrarController::renderizarCelulaBatida($item, $campo) ?>
+                        <?= Ponto::renderizarCelulaBatida($item, $campo) ?>
                     </dd>
                 </div>
             <?php endforeach; ?>
@@ -53,10 +55,10 @@ $diaSem = RegistrarController::DIAS_SEMANA[(int) date('w', $ts)];
             <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs text-muted">
                     Trabalhado
-                    <strong class="ml-1 font-mono text-xs font-semibold text-ink tabular-nums"><?= RegistrarController::formatarMinutos($item['minutos_trabalhados']) ?></strong>
+                    <strong class="ml-1 font-mono text-xs font-semibold text-ink tabular-nums"><?= Jornada::formatarMinutos($item['minutos_trabalhados']) ?></strong>
                 </span>
-                <span class="inline-flex items-center rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums <?= $item['classe_saldo'] ?>">
-                    <?= $item['saldo_minutos'] === null ? 'Aberto' : RegistrarController::formatarMinutos($item['saldo_minutos'], true) ?>
+                <span class="inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-semibold tabular-nums <?= $item['classe_saldo'] ?>">
+                    <?= $item['saldo_minutos'] === null ? 'Aberto' : Jornada::formatarMinutos($item['saldo_minutos'], true) ?>
                 </span>
             </div>
 

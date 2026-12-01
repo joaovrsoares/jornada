@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Controllers\RegistrarController;
 use App\Core\Database;
+use App\Dominio\Jornada;
+use App\Apresentacao\Ponto;
 
 final class RelatorioMensal
 {
@@ -22,7 +23,7 @@ final class RelatorioMensal
      */
     public static function carregar(int $usuarioId, string $mes, int $cargaDiaria, int $tolerancia): array
     {
-        $mes = RegistrarController::mesValido($mes) ? $mes : date('Y-m');
+        $mes = Jornada::mesValido($mes) ? $mes : date('Y-m');
 
         $stmt = Database::connection()->prepare(
             'SELECT * FROM registros_ponto
@@ -49,7 +50,7 @@ final class RelatorioMensal
         ];
 
         foreach ($registros as &$registro) {
-            $registro = RegistrarController::enriquecerRegistro($registro, $cargaDiaria, $tolerancia);
+            $registro = Ponto::enriquecerRegistro($registro, $cargaDiaria, $tolerancia);
             $totalTrabalhado += (int) $registro['minutos_trabalhados'];
 
             $tipo = (string) ($registro['tipo'] ?? 'normal');

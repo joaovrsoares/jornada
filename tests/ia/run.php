@@ -16,6 +16,10 @@ use App\Services\Ia\TransporteHttp;
 
 require __DIR__ . '/../../app/Core/Autoloader.php';
 
+// O php.ini de produção desliga display_errors; nos testes o erro precisa
+// aparecer no terminal.
+ini_set('display_errors', '1');
+
 date_default_timezone_set('America/Sao_Paulo');
 
 $falhas = 0;

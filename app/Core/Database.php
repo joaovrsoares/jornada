@@ -32,6 +32,10 @@ class Database {
                     PDO::ATTR_EMULATE_PREPARES => false,
                 ]
             );
+
+            // O servidor MariaDB roda em UTC; a aplicação trabalha em
+            // America/Sao_Paulo. Alinhar a sessão evita datas deslocadas.
+            self::$connection->exec("SET time_zone = '-03:00'");
         }
 
         return self::$connection;

@@ -2,9 +2,22 @@
 
 declare(strict_types=1);
 
+use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\Env;
+use App\Core\Router;
+use App\Core\Security;
+
 date_default_timezone_set('America/Sao_Paulo');
 
-$https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+require_once __DIR__ . '/../app/Core/Autoloader.php';
+
+// Exceções e erros fatais viram uma página amigável e são registrados no log
+// do container; o php.ini de produção desliga a exibição de erros.
+Security::registrarTratamentoDeErros();
+
+// Atrás do Caddy o container recebe HTTP; o proxy informa o esquema original.
+$https = Security::requisicaoSegura();
 
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
@@ -36,14 +49,10 @@ session_set_cookie_params([
 ]);
 session_start();
 
-require_once __DIR__ . '/../app/Core/Autoloader.php';
-
-use App\Core\Auth;
-use App\Core\Csrf;
-use App\Core\Env;
-use App\Core\Router;
-
 Env::load(__DIR__ . '/../.env.local');
+
+// CSP com nonce por requisição; os demais cabeçalhos vêm do nginx.
+Security::enviarCabecalhos();
 
 Auth::iniciar();
 

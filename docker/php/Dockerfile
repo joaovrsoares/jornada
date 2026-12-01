@@ -17,7 +17,11 @@ RUN apk add --no-cache \
     && chmod +x /usr/local/bin/tailwindcss
 
 COPY docker/php/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
+COPY docker/php/producao.ini /usr/local/etc/php/conf.d/producao.ini
+COPY docker/php/fpm-listen.conf /usr/local/etc/php-fpm.d/zzz-jornada.conf
+COPY docker/mariadb/zz-jornada.cnf /etc/my.cnf.d/zz-jornada.cnf
 COPY docker/nginx/default.conf /etc/nginx/http.d/default.conf
+COPY docker/nginx/seguranca.conf /etc/nginx/seguranca.conf
 COPY docker/supervisord.conf /etc/supervisord.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY docker/db/init.sql /docker-entrypoint-initdb.d/init.sql

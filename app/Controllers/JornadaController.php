@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\Database;
+use App\Dominio\Feriados;
+use App\Dominio\Jornada;
+use App\Repositorios\RegistrosPonto;
 use App\Services\RelatorioMensal;
 
 class JornadaController extends Controller
@@ -12,7 +16,7 @@ class JornadaController extends Controller
     public function index(): void
     {
         $mesInput = (string) ($_GET['mes'] ?? date('Y-m'));
-        $mes = RegistrarController::mesValido($mesInput) ? $mesInput : date('Y-m');
+        $mes = Jornada::mesValido($mesInput) ? $mesInput : date('Y-m');
         $aba = ($_GET['aba'] ?? 'calendario') === 'relatorio' ? 'relatorio' : 'calendario';
 
         $usuario = ConfiguracoesController::obterUsuario();
@@ -40,11 +44,14 @@ class JornadaController extends Controller
             $ts = strtotime($data);
             $diaSemana = (int) date('w', $ts);
             $registro = $porData[$data] ?? null;
+            $nomeFeriado = Feriados::nome($data);
 
             if ($registro !== null) {
                 $estado = 'lancado';
             } elseif ($diaSemana === 0 || $diaSemana === 6) {
                 $estado = 'fim_semana';
+            } elseif ($nomeFeriado !== null) {
+                $estado = 'feriado';
             } elseif ($data > $hoje) {
                 $estado = 'futuro';
             } else {
@@ -54,13 +61,15 @@ class JornadaController extends Controller
             $dias[] = [
                 'data' => $data,
                 'dia' => date('d/m', $ts),
-                'dia_semana' => RegistrarController::DIAS_SEMANA[$diaSemana],
+                'dia_semana' => Jornada::DIAS_SEMANA[$diaSemana],
                 'estado' => $estado,
                 'rotulo_estado' => match ($estado) {
                     'futuro' => 'Ainda por vir',
                     'fim_semana' => 'Fim de semana',
+                    'feriado' => 'Feriado',
                     default => 'Sem lançamento',
                 },
+                'feriado' => $nomeFeriado,
                 'registro' => $registro,
                 'eh_hoje' => $data === $hoje,
             ];
@@ -75,7 +84,9 @@ class JornadaController extends Controller
             'tolerancia' => $tolerancia,
             'registros' => $registros,
             'dias' => $dias,
-            'mapaCalendario' => RegistrarController::obterMapaCalendario(),
+            'mapaCalendario' => Jornada::mapaDoCalendario(
+                (new RegistrosPonto(Database::connection()))->listarDoUsuario($usuarioId)
+            ),
             'totalTrabalhado' => $dados['totalTrabalhado'],
             'totalTrabalhadoMes' => $dados['totalTrabalhado'],
             'horasExtras' => $dados['horasExtras'],
