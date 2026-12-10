@@ -29,6 +29,10 @@ $temHorarioDia = false;
 foreach (array_keys($camposBatida) as $campoDia) {
     $temHorarioDia = $temHorarioDia || !empty($registroAtual[$campoDia]);
 }
+$diaDireto = !empty($registroAtual['entrada'])
+    && !empty($registroAtual['saida'])
+    && empty($registroAtual['saida_intervalo'])
+    && empty($registroAtual['retorno_intervalo']);
 ?>
 <section class="space-y-5">
     <?php if (!empty($ia_sucesso)): ?>
@@ -166,12 +170,6 @@ foreach (array_keys($camposBatida) as $campoDia) {
                     </div>
                 </div>
 
-                <?php if (!empty($assistente['saida_prevista'])): ?>
-                    <div class="rounded-xl border border-inverse-line bg-inverse-soft/90 px-3.5 py-2 text-right">
-                        <span class="block text-xs text-faint">Saída prevista hoje</span>
-                        <strong class="font-mono text-lg font-bold tabular-nums text-teal-300"><?= htmlspecialchars($assistente['saida_prevista']) ?></strong>
-                    </div>
-                <?php endif; ?>
             </div>
 
             <?php require __DIR__ . '/../layouts/calendario-painel.php'; ?>
@@ -183,10 +181,13 @@ foreach (array_keys($camposBatida) as $campoDia) {
                         <span class="mt-0.5 block text-xs text-faint">Nenhum horário é esperado neste dia — o lançamento entra no espelho sem batidas.</span>
                     </div>
                 <?php else: ?>
-                <div class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-label="Andamento do dia">
+                <div class="mt-5 grid grid-cols-2 gap-2.5 <?= $diaDireto ? 'sm:grid-cols-2' : 'sm:grid-cols-4' ?>" role="group" aria-label="Andamento do dia">
                     <?php
                     $indicePasso = 1;
                     foreach ($camposBatida as $campo => $rotulo):
+                        if ($diaDireto && in_array($campo, ['saida_intervalo', 'retorno_intervalo'], true)) {
+                            continue;
+                        }
                         $valor = Jornada::horaCurta($registroAtual[$campo] ?? null);
                         $temFoto = !empty($registroAtual['foto_' . $campo]);
                         $estado = $valor !== '' ? 'preenchida' : ($proximaBatida === $campo ? 'proxima' : 'pendente');
@@ -324,7 +325,11 @@ foreach (array_keys($camposBatida) as $campoDia) {
 
                     <?php if ($proximaBatida === null): ?>
                         <div class="rounded-xl border border-line bg-surface-muted p-4 text-sm text-ink-soft">
-                            Todas as 4 batidas de <strong class="font-mono font-semibold"><?= htmlspecialchars(date('d/m/Y', $tsAlvo)) ?></strong> já foram registradas.
+                            <?php if ($diaDireto): ?>
+                                Entrada e saída registradas em <strong class="font-mono font-semibold"><?= htmlspecialchars(date('d/m/Y', $tsAlvo)) ?></strong> — dia completo.
+                            <?php else: ?>
+                                Todas as 4 batidas de <strong class="font-mono font-semibold"><?= htmlspecialchars(date('d/m/Y', $tsAlvo)) ?></strong> já foram registradas.
+                            <?php endif; ?>
                             <?php if (Jornada::ehUltimoDiaUtilDaSemana($registroAtual['data'])): ?>
                                 <strong class="font-semibold text-ink">Bom final de semana!</strong>
                             <?php endif; ?>

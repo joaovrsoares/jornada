@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Database;
+use App\Dominio\Jornada;
+use App\Repositorios\RegistrosPonto;
 use App\Services\Ia\ErroIa;
 use App\Services\Ia\ExtratorComprovante;
 use App\Services\Ia\LimiteUsoIa;
@@ -53,11 +56,24 @@ final class IaComprovanteController extends IaBaseController
             $extrator = new ExtratorComprovante(ProvedorFactory::criar($config));
             $dados = $extrator->extrair($resultado['imagens'], $resultado['texto']);
 
+            $usuario = Auth::usuario();
+            $cargaDiaria = (int) ($usuario['carga_diaria_minutos'] ?? 480);
+            $registro = Jornada::dataValida((string) $dados['data'])
+                ? (new RegistrosPonto(Database::connection()))->buscarDoDia($usuarioId, (string) $dados['data'])
+                : null;
+            $sugestao = Jornada::sugerirBatida(
+                $registro ?? Jornada::REGISTRO_VAZIO,
+                $dados['hora'],
+                $cargaDiaria
+            );
+
             $responder(200, [
                 'ok' => true,
                 'data' => $dados['data'],
                 'hora' => $dados['hora'],
                 'avisos' => $dados['avisos'],
+                'campo_sugerido' => $sugestao['campo'] ?? null,
+                'sugestao_motivo' => $sugestao['motivo'] ?? null,
             ]);
         } catch (ErroIa $e) {
             $this->registrarErro($e);

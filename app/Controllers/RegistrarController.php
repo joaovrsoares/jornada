@@ -48,7 +48,7 @@ class RegistrarController extends Controller
         $registroAtual = $registros->buscarDoDia($usuarioId, $dataAlvo)
             ?: Jornada::REGISTRO_VAZIO + ['data' => $dataAlvo];
 
-        $proximaBatida = Jornada::proximaBatida($registroAtual);
+        $proximaBatida = Jornada::proximaBatida($registroAtual, $cargaDiaria);
 
         $mesAlvo = substr($dataAlvo, 0, 7);
         $todosRegistros = $registros->listarDoUsuario($usuarioId);

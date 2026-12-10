@@ -16,7 +16,7 @@ Sistema web em **PHP 8.4 puro** (sem Composer/framework), com MVC próprio, PDO/
 | --- | --- |
 | `app/Core/` | Autoloader, Router, Controller, Database (PDO singleton), Env, Auth, Csrf |
 | `app/Controllers/` | Auth, Home, Jornada, Registrar, Relatorios, Configuracoes, IaBase, IaImportacao, IaComprovante |
-| `app/Dominio/` | `Jornada` (horários, batidas, saldo e assistente) e `Feriados` (nacionais + móveis) |
+| `app/Dominio/` | `Jornada` (horários, batidas, saldo, assistente, dia direto, sugestão de etapa e classificação do calendário) e `Feriados` (nacionais + móveis) |
 | `app/Apresentacao/` | `Ponto` — rótulos/badges, ícones SVG e células HTML |
 | `app/Repositorios/` | `RegistrosPonto` (SQL e transações) e `HistoricoPonto` (trilha de auditoria) |
 | `app/Services/` | `RelatorioMensal`, `ComprovanteStorage`, `Tema`, `CategoriasAjustes`, `Ia/` (pipeline de leitura) |
@@ -58,7 +58,7 @@ upload → ProcessadorArquivo → ExtratorFolha | ExtratorComprovante → Normal
 - **Provedores**: `ProvedorVisao` (interface) com `ProvedorOpenAi` (Chat Completions, `Authorization: Bearer`, imagens em data-URL) e `ProvedorAnthropic` (Messages, `x-api-key` + `anthropic-version`, imagens em blocos base64). `ProvedorFactory` escolhe pelo `AI_WIRE` (`openai|anthropic`). `ErroIa` = RuntimeException com detalhe técnico.
 - **ProcessadorArquivo**: valida upload (MIME/tamanho), PDF com camada de texto → `pdftotext`; sem texto → `pdftoppm` (até 3 páginas); CSV/JSON/TXT como texto; XLSX convertido localmente (`LeitorXlsx`: `ZipArchive` + DOM, sharedStrings, datas seriais, limite 3 abas/1000 linhas/50 colunas); imagens → base64. Arquivos temporários em `storage/ia/tmp/`, limpeza recursiva.
 - **DetectorPdf**: heurística de folha textual (≥120 chars, ≥1 data, ≥2 padrões de hora).
-- **Extratores**: `ExtratorFolha` (folha de ponto; JSON via `RespostaJson`), `ExtratorComprovante` (foto de comprovante → data/hora). `ExpansorPeriodos` converte atestado/férias em períodos de dias (dias corridos).
+- **Extratores**: `ExtratorFolha` (folha de ponto; JSON via `RespostaJson`), `ExtratorComprovante` (foto de comprovante → data/hora). `ExpansorPeriodos` converte atestado/férias em períodos de dias (dias corridos). O endpoint `/ia/comprovante` ainda sugere a etapa (`campo_sugerido`) comparando o horário detectado com a entrada e a carga do usuário.
 - **NormalizadorFolha**: valida datas (`checkdate`), deduplica, valida sequência de batidas (`RegistrarController::validarBatidas`), aplica regras de calendário (fim de semana sem batidas é ignorado; dia com qualquer batida não é falta) e anota `problemas` por linha.
 - **ComparadorFolha**: somente leitura; compara dia a dia via `paraMinutos`, status `so_folha|so_jornada|divergente|igual`.
 - **ImportadorFolha**: transação; insere/atualiza apenas dias revisados; `PlanoAtualizacaoDia` calcula diffs campo a campo — fotos de horários **inalterados** são preservadas, horários movidos entre campos têm a foto realocada e só fotos de campos realmente alterados são removidas (arquivos deletados após o commit).
@@ -111,5 +111,5 @@ upload → ProcessadorArquivo → ExtratorFolha | ExtratorComprovante → Normal
 
 - `tests/ia/run.php`: 55 verificações determinísticas com `TransporteFake`/`ProvedorFake` cobrindo detector de PDF, extratores, normalizador, expansor de períodos, leitor XLSX, plano de atualização e provedores. Fixtures reais (fotos e PDFs) existem em `tests/ia/` mas são gitignored por conterem dados pessoais.
 - `tests/seguranca/run.php`: 17 verificações do limite de tentativas de login, da CSP com nonce e da detecção de HTTPS atrás do proxy.
-- `tests/dominio/run.php`: 60 verificações das regras de ponto (datas e horários, validação de batidas, minutos trabalhados, saldo com tolerância, assistente do dia, mapa do calendário e feriados nacionais/móveis).
+- `tests/dominio/run.php`: 88 verificações das regras de ponto (datas e horários, validação de batidas, minutos trabalhados, saldo com tolerância, assistente do dia, dia direto de 6h, sugestão de etapa, mapa e classificação do calendário e feriados nacionais/móveis).
 - `.github/workflows/ci.yml`: lint de todos os arquivos PHP e execução das três suítes em PHP 8.4 (com a extensão `zip`).

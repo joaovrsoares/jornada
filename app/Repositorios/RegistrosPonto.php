@@ -7,6 +7,7 @@ namespace App\Repositorios;
 use App\Dominio\Jornada;
 use InvalidArgumentException;
 use PDO;
+use PDOException;
 use Throwable;
 
 /**
@@ -91,9 +92,22 @@ final class RegistrosPonto
         $stmt->bindValue(':usuario_id', $usuarioId, PDO::PARAM_INT);
         $stmt->bindValue(':data', $data);
         $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
-        $stmt->execute();
 
-        return $stmt->fetchAll();
+        try {
+            $stmt->execute();
+
+            return $stmt->fetchAll();
+        } catch (PDOException $e) {
+            // Banco restaurado sem a tabela de auditoria: a edição continua
+            // funcionando, apenas sem exibir o histórico.
+            if (HistoricoPonto::tabelaAusente($e)) {
+                error_log('RegistrosPonto: tabela de histórico ausente; rode a migração 20261201_auditoria.sql.');
+
+                return [];
+            }
+
+            throw $e;
+        }
     }
 
     public function obterFoto(int $usuarioId, string $data, string $campo): ?string

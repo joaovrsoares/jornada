@@ -60,15 +60,90 @@ final class Jornada
         'observacao' => null,
     ];
 
-    public static function proximaBatida(array $registro): ?string
+    public static function proximaBatida(array $registro, ?int $cargaDiariaMinutos = null): ?string
     {
-        foreach (array_keys(self::CAMPOS_BATIDA) as $campo) {
-            if (empty($registro[$campo])) {
-                return $campo;
-            }
+        // Jornada direta: entrada e saída encerram o dia, sem intervalo.
+        if (!empty($registro['entrada']) && !empty($registro['saida'])) {
+            return null;
         }
 
-        return null;
+        if (empty($registro['entrada'])) {
+            return 'entrada';
+        }
+
+        if (!empty($registro['saida_intervalo']) && !empty($registro['retorno_intervalo'])) {
+            return 'saida';
+        }
+
+        if (!empty($registro['saida_intervalo'])) {
+            return 'retorno_intervalo';
+        }
+
+        // Jornadas de até 6h são tratadas como sem intervalo por padrão.
+        if ($cargaDiariaMinutos !== null && $cargaDiariaMinutos <= 360) {
+            return 'saida';
+        }
+
+        return 'saida_intervalo';
+    }
+
+    /**
+     * Sugere a etapa da batida a partir do horário detectado e do estado do dia.
+     *
+     * Em jornadas de até 6h a sugestão é saída direta. Acima disso, a diferença
+     * entre a entrada e o horário detectado decide entre a saída para intervalo
+     * (mais próxima do meio da jornada) e a saída final (a partir de 75% da
+     * carga, quando a pessoa provavelmente trabalhou direto e saiu mais cedo).
+     *
+     * @return array{campo: string, motivo: string}|null
+     */
+    public static function sugerirBatida(array $registro, ?string $horaDetectada, int $cargaDiariaMinutos): ?array
+    {
+        if (($registro['tipo'] ?? 'normal') !== 'normal') {
+            return null;
+        }
+
+        if (!empty($registro['entrada']) && !empty($registro['saida'])) {
+            return null;
+        }
+
+        if (empty($registro['entrada'])) {
+            return ['campo' => 'entrada', 'motivo' => 'primeira batida do dia'];
+        }
+
+        if (!empty($registro['saida_intervalo']) && !empty($registro['retorno_intervalo'])) {
+            return ['campo' => 'saida', 'motivo' => 'retorno do intervalo já registrado'];
+        }
+
+        if (!empty($registro['saida_intervalo'])) {
+            return ['campo' => 'retorno_intervalo', 'motivo' => 'dia em intervalo'];
+        }
+
+        if ($cargaDiariaMinutos <= 360) {
+            return [
+                'campo' => 'saida',
+                'motivo' => 'jornada de ' . self::formatarMinutos($cargaDiariaMinutos) . ' sem intervalo',
+            ];
+        }
+
+        $entrada = self::paraMinutos($registro['entrada'] ?? null);
+        $detectada = self::paraMinutos($horaDetectada);
+
+        if ($entrada === null || $detectada === null || $detectada <= $entrada) {
+            return [
+                'campo' => self::proximaBatida($registro, $cargaDiariaMinutos) ?? 'saida',
+                'motivo' => 'não foi possível comparar os horários; confira a etapa',
+            ];
+        }
+
+        $diferenca = $detectada - $entrada;
+        $limiar = (int) round($cargaDiariaMinutos * 0.75);
+        $diferencaTexto = self::formatarMinutos($diferenca);
+
+        return [
+            'campo' => $diferenca >= $limiar ? 'saida' : 'saida_intervalo',
+            'motivo' => "diferença de {$diferencaTexto} em relação à entrada",
+        ];
     }
 
     public static function statusComprovacao(array $r): array
@@ -186,6 +261,48 @@ final class Jornada
         return 'vazio';
     }
 
+    /**
+     * Classifica um dia do calendário mensal do Meu mês.
+     *
+     * Estado e ocorrência: dias lançados, ocorrências (folga, férias, atestado
+     * e feriado), feriados automáticos ainda sem registro, fins de semana,
+     * dias futuros e dias úteis sem lançamento. O feriado automático conta
+     * como ocorrência mesmo sem registro no banco e prevalece sobre o fim de
+     * semana; o dia continua editável para lançar trabalho normalmente.
+     *
+     * @param array<string, mixed>|null $registro
+     * @return array{estado: string, ocorrencia: ?string}
+     */
+    public static function classificarDia(
+        ?array $registro,
+        ?string $nomeFeriado,
+        int $diaSemana,
+        string $data,
+        string $hoje
+    ): array {
+        if ($registro !== null) {
+            $tipo = (string) ($registro['tipo'] ?? 'normal');
+
+            return in_array($tipo, self::TIPOS_OCORRENCIA, true)
+                ? ['estado' => 'ocorrencia', 'ocorrencia' => $tipo]
+                : ['estado' => 'lancado', 'ocorrencia' => null];
+        }
+
+        if ($nomeFeriado !== null) {
+            return ['estado' => 'feriado', 'ocorrencia' => 'feriado'];
+        }
+
+        if ($diaSemana === 0 || $diaSemana === 6) {
+            return ['estado' => 'fim_semana', 'ocorrencia' => null];
+        }
+
+        if ($data > $hoje) {
+            return ['estado' => 'futuro', 'ocorrencia' => null];
+        }
+
+        return ['estado' => 'sem_lancamento', 'ocorrencia' => null];
+    }
+
     public static function paraMinutos(?string $hora): ?int
     {
         if ($hora === null || $hora === '') {
@@ -287,6 +404,9 @@ final class Jornada
             } elseif ($s1 !== null && $e2 === null) {
                 $saidaPrevistaMin = $e1 + $cargaDiariaMinutos + 60;
                 $notaIntervalo = 'em intervalo — estimando 1h de pausa';
+            } elseif ($cargaDiariaMinutos <= 360) {
+                $saidaPrevistaMin = $e1 + $cargaDiariaMinutos;
+                $notaIntervalo = 'jornada de ' . self::formatarMinutos($cargaDiariaMinutos) . ' sem intervalo';
             } else {
                 $saidaPrevistaMin = $e1 + $cargaDiariaMinutos + 60;
                 $notaIntervalo = 'estimando 1h de intervalo (ou ' . self::formatarHora($e1 + $cargaDiariaMinutos) . ' direto)';

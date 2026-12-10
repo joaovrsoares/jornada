@@ -78,7 +78,7 @@ class HomeController extends Controller
             }
         }
 
-        $proximaBatida = Jornada::proximaBatida($registroHoje);
+        $proximaBatida = Jornada::proximaBatida($registroHoje, $cargaDiaria);
 
         $this->view('home/index', [
             'titulo' => 'Painel',
@@ -93,7 +93,7 @@ class HomeController extends Controller
             'saldoMes' => $saldoMes,
             'saldoAcumulado' => $saldoAcumulado,
             'semana' => self::montarSemana($todos, $hoje, $criadoEm),
-            'pendencias' => self::montarPendencias(self::indexarPorData($registrosMes), $mesAtual, $hoje, $criadoEm),
+            'pendencias' => self::montarPendencias(self::indexarPorData($registrosMes), $mesAtual, $hoje, $criadoEm, $cargaDiaria),
         ]);
     }
 
@@ -199,7 +199,7 @@ class HomeController extends Controller
      * @param array<string, array<string, mixed>> $porData
      * @return array{em_aberto: array<int, array{data: string, proxima: ?string}>, sem_foto: array<int, array{data: string, faltando: int}>, faltas: array<int, string>}
      */
-    private static function montarPendencias(array $porData, string $mes, string $hoje, ?string $criadoEm = null): array
+    private static function montarPendencias(array $porData, string $mes, string $hoje, ?string $criadoEm = null, int $cargaDiaria = 480): array
     {
         $emAberto = [];
         $semFoto = [];
@@ -210,7 +210,7 @@ class HomeController extends Controller
             }
 
             if (empty($r['saida'])) {
-                $emAberto[] = ['data' => $data, 'proxima' => Jornada::proximaBatida($r)];
+                $emAberto[] = ['data' => $data, 'proxima' => Jornada::proximaBatida($r, $cargaDiaria)];
                 continue;
             }
 

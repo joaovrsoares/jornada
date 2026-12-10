@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositorios;
 
 use PDO;
+use PDOException;
 
 /**
  * Trilha de auditoria dos registros de ponto.
@@ -38,19 +39,36 @@ final class HistoricoPonto
                 (:usuario_id, :registro_id, :data, :origem, :acao, :antes, :depois)'
         );
 
-        $stmt->execute([
-            'usuario_id' => $usuarioId,
-            'registro_id' => $registroId,
-            'data' => $data,
-            'origem' => in_array($origem, ['manual', 'ia', 'sistema'], true) ? $origem : 'sistema',
-            'acao' => $acao,
-            'antes' => $antes !== null
-                ? json_encode($antes, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)
-                : null,
-            'depois' => $depois !== null
-                ? json_encode($depois, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)
-                : null,
-        ]);
+        try {
+            $stmt->execute([
+                'usuario_id' => $usuarioId,
+                'registro_id' => $registroId,
+                'data' => $data,
+                'origem' => in_array($origem, ['manual', 'ia', 'sistema'], true) ? $origem : 'sistema',
+                'acao' => $acao,
+                'antes' => $antes !== null
+                    ? json_encode($antes, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)
+                    : null,
+                'depois' => $depois !== null
+                    ? json_encode($depois, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)
+                    : null,
+            ]);
+        } catch (PDOException $e) {
+            // Restauração de banco antigo pode vir sem a tabela de auditoria.
+            // O ponto continua sendo gravado; a migração restaura o histórico.
+            if (self::tabelaAusente($e)) {
+                error_log('HistoricoPonto: tabela ausente; rode a migração 20261201_auditoria.sql. A alteração foi gravada sem auditoria.');
+
+                return;
+            }
+
+            throw $e;
+        }
+    }
+
+    public static function tabelaAusente(PDOException $e): bool
+    {
+        return $e->getCode() === '42S02' || (int) ($e->errorInfo[1] ?? 0) === 1146;
     }
 
     /**

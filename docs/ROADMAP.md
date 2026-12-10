@@ -1,6 +1,6 @@
 # Roadmap
 
-Pendências, bugs conhecidos e próximos objetivos. Estado verificado em 2026-12-01.
+Pendências, bugs conhecidos e próximos objetivos. Estado verificado em 2026-12-03.
 
 > **Escopo de desenvolvimento**: o projeto está em desenvolvimento, não foi lançado e o único usuário é o próprio desenvolvedor na VPS de testes (código roda direto na `main`). Por isso não há runner de migrações, backup automatizado nem recuperação de senha nesta fase; migrações são aplicadas manualmente. Esses itens ficam para o roadmap de lançamento.
 
@@ -14,7 +14,7 @@ Pendências, bugs conhecidos e próximos objetivos. Estado verificado em 2026-12
 - `viewport-fit=cover` nos layouts (corrige a safe-area do iOS).
 - Ordem banco→arquivo nas exclusões e uploads, guarda de `tipo` em `excluirBatida`, horário inválido rejeitado, `mb_strlen` para nomes e piso por `criado_em` na semana/pendências.
 - Acessibilidade: skip link, label do horário fora do `<label>`, `scope`/`caption` nas tabelas, labels na revisão da IA, `aria-live` no simulador, roles nos componentes e contraste de `faint`/`landing-muted`/`zinc-500`.
-- CI com lint e três suítes de testes; `tests/dominio/run.php` com 51 verificações das regras de ponto.
+- CI com lint e três suítes de testes; `tests/dominio/run.php` com 88 verificações das regras de ponto.
 - Refatoração do `RegistrarController` em `App\Dominio\Jornada` (regras), `App\Apresentacao\Ponto` (HTML) e `App\Repositorios\RegistrosPonto` (SQL/transações), com o controlador sem SQL nem HTML.
 - Auditoria: `criado_em`/`atualizado_em`, tabela `registros_ponto_historico` com snapshots JSON e origem manual/IA, gravada na mesma transação; migração `20261201_auditoria.sql` aplicada.
 - Feriados nacionais e móveis integrados à semana, pendências e calendário; histórico do dia visível na edição; conexão do banco alinhada a `America/Sao_Paulo` (`-03:00`).
@@ -22,6 +22,8 @@ Pendências, bugs conhecidos e próximos objetivos. Estado verificado em 2026-12
 - Fila offline do PWA: registro pelo `offline.html` ou com o Registrar aberto, sincronização automática via `/registrar/offline` idempotente e aviso de conflitos com link para revisar o dia.
 - Remoção das 72 fotos fictícias órfãs de `storage/comprovantes/2026-11/` (3,2 MB), após confirmar que nenhum registro as referenciava.
 - Skills locais (`frontend-design`, `humanizer`) versionadas no repositório.
+- Jornada direta (entrada + saída) e de até 6h sem intervalo, com previsão de encerramento e próximo ponto ajustados; sugestão de etapa da IA pelo horário do comprovante e carga do usuário.
+- Calendário do Meu mês: folga, férias, atestado e feriado (manual ou automático) em cartão/linha compactos, sem horas trabalhadas nem batidas; feriado prevalece sobre fim de semana e é classificado por `Jornada::classificarDia`.
 
 ## Pendências técnicas (verificadas)
 

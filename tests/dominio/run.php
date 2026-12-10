@@ -113,6 +113,7 @@ verificar(
 verificar(Jornada::calcularMinutos([]) === 0, 'dia vazio não tem minutos');
 
 verificar(Jornada::calcularSaldoDia($registro, 480, 10) === 0, 'saldo zerado com jornada exata');
+verificar(Jornada::calcularSaldoDia(['data' => $diaUtil, 'entrada' => '08:00', 'saida' => '14:00'], 360, 10) === 0, 'jornada direta de 6h fecha o saldo');
 verificar(Jornada::calcularSaldoDia(['data' => $diaUtil, 'tipo' => 'falta'], 480) === -480, 'falta desconta a jornada');
 verificar(Jornada::calcularSaldoDia(['data' => $diaUtil, 'tipo' => 'feriado'], 480) === 0, 'feriado sem batidas não gera saldo');
 verificar(Jornada::calcularSaldoDia(['data' => $diaUtil, 'tipo' => 'normal', 'entrada' => '08:00'], 480) === null, 'dia incompleto fica em aberto');
@@ -131,6 +132,11 @@ verificar(Jornada::calcularSaldoDia($fimDeSemana, 480, 10) === 480, 'trabalho no
 verificar(Jornada::proximaBatida([]) === 'entrada', 'próxima batida começa na entrada');
 verificar(Jornada::proximaBatida(['entrada' => '08:00']) === 'saida_intervalo', 'segue para a saída do intervalo');
 verificar(Jornada::proximaBatida($completo) === null, 'dia completo não tem próxima batida');
+verificar(Jornada::proximaBatida(['entrada' => '08:00'], 360) === 'saida', 'jornada de 6h segue direto para a saída');
+verificar(Jornada::proximaBatida(['entrada' => '08:00', 'saida' => '14:00']) === null, 'entrada e saída encerram o dia direto');
+verificar(Jornada::proximaBatida(['entrada' => '08:00'], 480) === 'saida_intervalo', 'jornada de 8h segue para o intervalo');
+verificar(Jornada::proximaBatida(['entrada' => '08:00', 'saida_intervalo' => '12:00']) === 'retorno_intervalo', 'dia em intervalo pede o retorno');
+verificar(Jornada::proximaBatida(['entrada' => '08:00', 'saida_intervalo' => '12:00', 'retorno_intervalo' => '13:00']) === 'saida', 'após o retorno pede a saída');
 
 $status = Jornada::statusComprovacao([]);
 verificar($status['status'] === 'isento' && $status['rotulo'] === '—', 'dia sem batidas é isento');
@@ -153,6 +159,10 @@ $assistente = Jornada::calcularAssistenteDia(['data' => $diaUtil, 'entrada' => '
 verificar($assistente['saida_prevista'] === '17:00', 'estima a saída com 1h de intervalo');
 verificar(is_string($assistente['nota_intervalo']) && str_contains($assistente['nota_intervalo'], 'estimando'), 'avisa que o intervalo é estimado');
 
+$assistente = Jornada::calcularAssistenteDia(['data' => $diaUtil, 'entrada' => '08:00'], 360, 0);
+verificar($assistente['saida_prevista'] === '14:00', 'estima 6h sem intervalo');
+verificar(str_contains((string) $assistente['nota_intervalo'], 'sem intervalo'), 'avisa que a jornada é sem intervalo');
+
 $comIntervalo = ['data' => $diaUtil, 'entrada' => '08:00', 'saida_intervalo' => '12:00', 'retorno_intervalo' => '13:00'];
 $assistente = Jornada::calcularAssistenteDia($comIntervalo, 480, 0);
 verificar($assistente['saida_prevista'] === '17:00', 'considera o intervalo realizado');
@@ -169,6 +179,69 @@ verificar($assistente['saida_prevista'] === null, 'não sugere saída em ocorrê
 // ---------------------------------------------------------------
 $json = Ponto::jsonMapaCalendario(['2026-12-01' => 'concluido']);
 verificar(str_contains($json, '&quot;2026-12-01&quot;'), 'escapa o JSON do mapa para uso em atributo');
+
+// ---------------------------------------------------------------
+// Calendário do Meu mês
+// ---------------------------------------------------------------
+$hojeCalendario = '2026-12-03';
+foreach (['folga', 'ferias', 'feriado', 'atestado'] as $tipoOcorrencia) {
+    $classificacao = Jornada::classificarDia(['tipo' => $tipoOcorrencia], null, 4, $hojeCalendario, $hojeCalendario);
+    verificar(
+        $classificacao['estado'] === 'ocorrencia' && $classificacao['ocorrencia'] === $tipoOcorrencia,
+        "{$tipoOcorrencia} lançada é ocorrência sem horários"
+    );
+}
+
+$classificacao = Jornada::classificarDia(['tipo' => 'normal', 'entrada' => '08:00'], null, 4, $hojeCalendario, $hojeCalendario);
+verificar($classificacao['estado'] === 'lancado' && $classificacao['ocorrencia'] === null, 'dia normal com batidas é lançado');
+
+$classificacao = Jornada::classificarDia(['tipo' => 'falta'], null, 4, $hojeCalendario, $hojeCalendario);
+verificar($classificacao['estado'] === 'lancado' && $classificacao['ocorrencia'] === null, 'falta continua lançada, com horário de trabalho esperado');
+
+$classificacao = Jornada::classificarDia(null, 'Natal', 5, '2026-12-25', $hojeCalendario);
+verificar(
+    $classificacao['estado'] === 'feriado' && $classificacao['ocorrencia'] === 'feriado',
+    'feriado automático é ocorrência mesmo sem registro'
+);
+
+// 2026-11-15 (Proclamação da República) cai no domingo: feriado prevalece sobre fim de semana.
+$classificacao = Jornada::classificarDia(null, 'Proclamação da República', 0, '2026-11-15', $hojeCalendario);
+verificar($classificacao['ocorrencia'] === 'feriado', 'feriado prevalece sobre fim de semana');
+
+$classificacao = Jornada::classificarDia(null, null, 6, $sabado, $hojeCalendario);
+verificar($classificacao['estado'] === 'fim_semana' && $classificacao['ocorrencia'] === null, 'fim de semana sem feriado é fim de semana');
+
+$classificacao = Jornada::classificarDia(null, null, 4, '2026-12-10', $hojeCalendario);
+verificar($classificacao['estado'] === 'futuro', 'dia futuro sem lançamento');
+
+$classificacao = Jornada::classificarDia(null, null, 4, '2026-12-02', $hojeCalendario);
+verificar($classificacao['estado'] === 'sem_lancamento', 'dia útil passado sem lançamento');
+
+// ---------------------------------------------------------------
+// Sugestão da IA para a etapa da batida
+// ---------------------------------------------------------------
+$sugestao = Jornada::sugerirBatida([], '08:00', 480);
+verificar(($sugestao['campo'] ?? null) === 'entrada', 'sugere entrada no dia vazio');
+
+$sugestao = Jornada::sugerirBatida(['entrada' => '08:00'], '13:00', 480);
+verificar(($sugestao['campo'] ?? null) === 'saida_intervalo', '5h após a entrada sugere intervalo');
+verificar(str_contains((string) ($sugestao['motivo'] ?? ''), '05h 00min'), 'motivo informa a diferença');
+
+$sugestao = Jornada::sugerirBatida(['entrada' => '08:00'], '15:00', 480);
+verificar(($sugestao['campo'] ?? null) === 'saida', '7h após a entrada sugere saída');
+
+$sugestao = Jornada::sugerirBatida(['entrada' => '08:00'], '13:00', 360);
+verificar(($sugestao['campo'] ?? null) === 'saida', 'jornada de 6h sugere saída direta');
+
+verificar(Jornada::sugerirBatida(['entrada' => '08:00', 'saida' => '14:00'], '15:00', 360) === null, 'dia completo não tem sugestão');
+
+$sugestao = Jornada::sugerirBatida(['entrada' => '08:00', 'saida_intervalo' => '12:00'], '13:00', 480);
+verificar(($sugestao['campo'] ?? null) === 'retorno_intervalo', 'dia em intervalo sugere retorno');
+
+$sugestao = Jornada::sugerirBatida(['entrada' => '08:00', 'saida_intervalo' => '12:00', 'retorno_intervalo' => '13:00'], '17:00', 480);
+verificar(($sugestao['campo'] ?? null) === 'saida', 'após o retorno sugere saída');
+
+verificar(Jornada::sugerirBatida(['tipo' => 'falta'], '08:00', 480) === null, 'ocorrência não tem sugestão');
 
 // ---------------------------------------------------------------
 // Feriados nacionais
