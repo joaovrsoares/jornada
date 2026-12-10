@@ -34,7 +34,7 @@ Pendências, bugs conhecidos e próximos objetivos. Estado verificado em 2026-12
 
 ## Limitações conhecidas
 
-- **Leitura com IA sem E2E automatizado**: os 55 testes usam transporte falso; o fluxo completo depende de chave real do usuário e não é executado na suíte.
+- **Leitura com IA sem E2E automatizado**: os 57 testes usam transporte falso; o fluxo completo depende de chave real do usuário e não é executado na suíte.
 - **Instalação do PWA no Chrome/Android**: instalações por atalho podem cair no fallback de WebAPK com badge do Chrome e ícone incorreto — comportamento do navegador, não controlável pelo site; a orientação ao usuário é reinstalar via "Instalar aplicativo".
 - **Tema escuro é preferência da conta**, não do dispositivo; usuários diferentes no mesmo aparelho veem temas diferentes.
 - **Sessão de 30 dias** é global (todos os clientes), sem "lembrar-me" por dispositivo.

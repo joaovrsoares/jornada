@@ -1,5 +1,5 @@
 /* Service worker do Jornada (PWA). */
-const VERSAO = 'jornada-pwa-v21';
+const VERSAO = 'jornada-pwa-v22';
 const CACHE_ESTATICO = `${VERSAO}-estatico`;
 const PAGINA_OFFLINE = '/offline.html';
 

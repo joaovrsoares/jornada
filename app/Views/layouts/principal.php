@@ -272,6 +272,59 @@ use App\Apresentacao\Ponto;
         </div>
     </dialog>
 
+    <dialog
+        id="dialogo-origem-foto"
+        aria-labelledby="origem-foto-titulo"
+        aria-describedby="origem-foto-descricao"
+        class="m-auto w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-2xl border border-inverse-line bg-inverse p-0 text-white shadow-2xl backdrop:bg-inverse-strong/70 backdrop:backdrop-blur-[2px]"
+    >
+        <div class="px-5 pt-5 pb-4">
+            <strong id="origem-foto-titulo" class="block text-base font-bold tracking-tight text-white">Anexar foto do comprovante</strong>
+            <p id="origem-foto-descricao" class="mt-1 text-xs leading-relaxed text-faint">Escolha se deseja tirar uma foto agora ou selecionar da galeria.</p>
+
+            <div class="mt-4 flex flex-col gap-2.5">
+                <button
+                    type="button"
+                    id="origem-foto-camera"
+                    class="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-teal-500/40 bg-teal-600/15 px-4 py-3 text-left transition-colors hover:bg-teal-600/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                >
+                    <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-500/20 text-teal-300 ring-1 ring-inset ring-teal-400/30">
+                        <?= Ponto::icone('camera', 'size-5') ?>
+                    </span>
+                    <span class="min-w-0">
+                        <strong class="block text-sm font-bold text-white">Tirar foto</strong>
+                        <span class="block text-xs text-inverse-muted">Abrir a câmera agora</span>
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    id="origem-foto-galeria"
+                    class="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-inverse-line bg-inverse-soft px-4 py-3 text-left transition-colors hover:bg-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                >
+                    <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-zinc-700/80 text-inverse-ink ring-1 ring-inset ring-zinc-600">
+                        <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M1 5.25A2.25 2.25 0 0 1 3.25 3h13.5A2.25 2.25 0 0 1 19 5.25v9.5A2.25 2.25 0 0 1 16.75 17H3.25A2.25 2.25 0 0 1 1 14.75v-9.5Zm1.5 5.81v3.69c0 .414.336.75.75.75h13.5a.75.75 0 0 0 .75-.75v-2.69l-2.22-2.219a.75.75 0 0 0-1.06 0l-1.91 1.909.47.47a.75.75 0 1 1-1.06 1.06L6.53 8.091a.75.75 0 0 0-1.06 0l-2.97 2.97ZM12 7a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z" clip-rule="evenodd" />
+                        </svg>
+                    </span>
+                    <span class="min-w-0">
+                        <strong class="block text-sm font-bold text-white">Escolher da galeria</strong>
+                        <span class="block text-xs text-inverse-muted">Selecionar uma foto já salva</span>
+                    </span>
+                </button>
+            </div>
+        </div>
+        <div class="border-t border-inverse-line bg-inverse-strong px-5 py-3">
+            <button
+                type="button"
+                id="origem-foto-cancelar"
+                class="inline-flex w-full cursor-pointer items-center justify-center rounded-xl border border-inverse-line bg-inverse-soft px-4 py-2.5 text-sm font-semibold text-inverse-ink transition-colors hover:bg-zinc-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+            >
+                Cancelar
+            </button>
+        </div>
+    </dialog>
+
     <script src="/assets/js/tema.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/tema.js') ?>"></script>
     <script src="/assets/js/menu-perfil.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/menu-perfil.js') ?>"></script>
     <script src="/assets/js/ia-folha.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/ia-folha.js') ?>"></script>

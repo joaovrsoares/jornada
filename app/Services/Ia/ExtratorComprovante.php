@@ -46,10 +46,13 @@ final class ExtratorComprovante
     private function prompt(): string
     {
         return <<<'PROMPT'
-Você lê comprovantes de ponto: foto de relógio de ponto, recibo impresso, cartão de ponto ou comprovante de batida.
+Você lê comprovantes de ponto brasileiros: foto de relógio de ponto (REP), recibo impresso, cartão de ponto ou comprovante de batida.
 
 Regras:
 - Extraia a data e o horário da batida registrada na imagem ou no texto.
+- Os comprovantes seguem o padrão brasileiro de data DD/MM/YYYY (dia/mês/ano), NUNCA o formato americano MM/DD/YYYY. O primeiro número é sempre o dia e o segundo é sempre o mês; não inverta dia e mês.
+- Retorne o campo data no formato DD/MM/YYYY com 4 dígitos no ano, preservando dia e mês do comprovante (ex.: "04/12/2026" é dia 04, mês 12, ano 2026 → retorne "04/12/2026"; se estiver abreviada como "04/12/26", por extenso como "04 dez 2026" ou em ISO "2026-12-04", converta para "04/12/2026").
+- Retorne o campo hora no formato 24h HH:MM (ignore segundos, se houver).
 - Não use o nome do arquivo, o nome do usuário ou qualquer metadado para deduzir a data. Baseie-se somente no conteúdo visível do comprovante.
 - Se houver mais de uma batida, use a mais recente (maior data e horário) e explique em avisos.
 - Não invente data ou horário. Se não estiver legível, retorne null.
@@ -59,7 +62,7 @@ Regras:
 
 Formato exato:
 {
-  "data": "YYYY-MM-DD",
+  "data": "DD/MM/YYYY",
   "hora": "HH:MM",
   "avisos": []
 }

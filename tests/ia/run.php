@@ -57,12 +57,16 @@ final class TransporteFake implements TransporteHttp
 
 final class ProvedorFake implements ProvedorVisao
 {
+    public ?string $ultimoPrompt = null;
+
     public function __construct(private readonly string $resposta)
     {
     }
 
     public function extrair(string $prompt, array $imagens, ?string $texto): string
     {
+        $this->ultimoPrompt = $prompt;
+
         return $this->resposta;
     }
 }
@@ -309,13 +313,28 @@ verificar($planoRemovido['fotos_remover'] === ['entrada.jpg'], 'remove foto quan
 verificar($planoRemovido['fotos_total'] === 2, 'conta fotos existentes');
 
 // Leitura de comprovante de ponto
+$provedorComprovanteBr = new ProvedorFake((string) json_encode([
+    'data' => '04/12/2026',
+    'hora' => '08:01',
+    'avisos' => [],
+], JSON_UNESCAPED_UNICODE));
+$comprovanteBr = (new ExtratorComprovante($provedorComprovanteBr))->extrair([], null);
+verificar($comprovanteBr['data'] === '2026-12-04', 'interpreta data ambígua do comprovante como DD/MM/YYYY');
+verificar(
+    $provedorComprovanteBr->ultimoPrompt !== null
+    && str_contains($provedorComprovanteBr->ultimoPrompt, 'DD/MM/YYYY')
+    && str_contains($provedorComprovanteBr->ultimoPrompt, 'MM/DD/YYYY')
+    && str_contains($provedorComprovanteBr->ultimoPrompt, '"data": "DD/MM/YYYY"'),
+    'prompt do comprovante orienta formato brasileiro DD/MM/YYYY sem ambiguidade'
+);
+
 $extratorComprovante = new ExtratorComprovante(new ProvedorFake((string) json_encode([
     'data' => '2026-11-13',
     'hora' => '13:29',
     'avisos' => ['Uma batida visível.'],
 ], JSON_UNESCAPED_UNICODE)));
 $comprovante = $extratorComprovante->extrair([], null);
-verificar($comprovante['data'] === '2026-11-13', 'extrai data do comprovante');
+verificar($comprovante['data'] === '2026-11-13', 'extrai data ISO do comprovante');
 verificar($comprovante['hora'] === '13:29', 'extrai horário do comprovante');
 verificar($comprovante['avisos'] === ['Uma batida visível.'], 'preserva avisos do comprovante');
 

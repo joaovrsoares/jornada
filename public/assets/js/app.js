@@ -567,6 +567,106 @@ document.querySelectorAll('input[type="file"][data-comprimir]').forEach((input) 
     });
 })();
 
+/* Seletor Câmera vs Galeria para Android nos campos de foto do comprovante.
+   No iOS o <input type="file"> já abre o menu nativo com câmera e fototeca;
+   no Android moderno o Chrome abre a galeria (Photo Picker) direto quando
+   não há atributo capture. */
+(() => {
+    const ehAndroid = /Android/i.test(navigator.userAgent || '');
+    const dialogoFoto = document.getElementById('dialogo-origem-foto');
+    if (!ehAndroid || !dialogoFoto || typeof dialogoFoto.showModal !== 'function') {
+        return;
+    }
+
+    const btnCamera = document.getElementById('origem-foto-camera');
+    const btnGaleria = document.getElementById('origem-foto-galeria');
+    const btnCancelar = document.getElementById('origem-foto-cancelar');
+    if (!btnCamera || !btnGaleria || !btnCancelar) {
+        return;
+    }
+
+    let inputAlvo = null;
+    let liberandoInput = null;
+
+    const restaurarInput = (input) => {
+        if (!input) return;
+        input.removeAttribute('capture');
+        if (input.dataset.acceptOriginal) {
+            input.setAttribute('accept', input.dataset.acceptOriginal);
+        }
+    };
+
+    const fecharDialogo = () => {
+        inputAlvo = null;
+        if (dialogoFoto.open) {
+            dialogoFoto.close();
+        }
+    };
+
+    const abrirDialogo = (input) => {
+        if (input.disabled) return;
+        if (!input.dataset.acceptOriginal && input.hasAttribute('accept')) {
+            input.dataset.acceptOriginal = input.getAttribute('accept') || '';
+        }
+        inputAlvo = input;
+        dialogoFoto.showModal();
+    };
+
+    const acionarInput = (modoCamera) => {
+        const alvo = inputAlvo;
+        fecharDialogo();
+        if (!alvo) return;
+
+        if (modoCamera) {
+            alvo.setAttribute('accept', 'image/*');
+            alvo.setAttribute('capture', 'environment');
+        } else {
+            restaurarInput(alvo);
+        }
+
+        liberandoInput = alvo;
+        try {
+            alvo.click();
+        } finally {
+            liberandoInput = null;
+        }
+    };
+
+    btnCamera.addEventListener('click', () => acionarInput(true));
+    btnGaleria.addEventListener('click', () => acionarInput(false));
+    btnCancelar.addEventListener('click', fecharDialogo);
+
+    dialogoFoto.addEventListener('cancel', () => {
+        inputAlvo = null;
+    });
+
+    dialogoFoto.addEventListener('click', (evento) => {
+        if (evento.target === dialogoFoto) {
+            fecharDialogo();
+        }
+    });
+
+    document.querySelectorAll('input[type="file"][data-comprimir]').forEach((input) => {
+        const label = input.closest('label');
+        if (label) {
+            label.addEventListener('click', (evento) => {
+                if (evento.target === input) return;
+                evento.preventDefault();
+                abrirDialogo(input);
+            });
+        }
+
+        input.addEventListener('click', (evento) => {
+            if (liberandoInput === input) return;
+            evento.preventDefault();
+            abrirDialogo(input);
+        });
+
+        input.addEventListener('change', () => restaurarInput(input));
+        input.addEventListener('cancel', () => restaurarInput(input));
+    });
+})();
+
 /* Modal nativo <dialog> para visualizar comprovante */
 const modal = document.getElementById('modal-comprovante');
 const modalImg = document.getElementById('modal-imagem');
