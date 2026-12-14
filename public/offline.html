@@ -368,6 +368,15 @@
                 contexto.textContent = `${usuario.nome ? usuario.nome + ' · ' : ''}${dataBr}`;
                 pontos.hidden = false;
 
+                if (usuario.formatoMarcacao === 'sem_intervalo') {
+                    ['saida_intervalo', 'retorno_intervalo'].forEach((campoOculto) => {
+                        const btn = pontos.querySelector(`[data-campo="${campoOculto}"]`);
+                        if (btn) {
+                            btn.hidden = true;
+                        }
+                    });
+                }
+
                 if (usuario.proxima && pontos.querySelector(`[data-campo="${usuario.proxima}"]`)) {
                     const botao = pontos.querySelector(`[data-campo="${usuario.proxima}"]`);
                     botao.classList.add('destaque');

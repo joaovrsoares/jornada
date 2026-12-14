@@ -7,6 +7,7 @@ namespace App\Services;
 final class CategoriasAjustes
 {
     public const PERFIL = 'perfil';
+    public const JORNADA = 'jornada';
     public const APARENCIA = 'aparencia';
     public const SEGURANCA = 'seguranca';
     public const APLICATIVO = 'aplicativo';
@@ -17,9 +18,14 @@ final class CategoriasAjustes
     {
         return [
             self::PERFIL => [
-                'rotulo' => 'Perfil e jornada',
-                'descricao' => 'Seus dados, carga diária e tolerância.',
+                'rotulo' => 'Perfil',
+                'descricao' => 'Seu nome e identificação nos relatórios.',
                 'icone' => 'usuario',
+            ],
+            self::JORNADA => [
+                'rotulo' => 'Jornada e escalas',
+                'descricao' => 'Escala, horários, intervalo e histórico de vigências.',
+                'icone' => 'relogio',
             ],
             self::APARENCIA => [
                 'rotulo' => 'Aparência',

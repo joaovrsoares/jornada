@@ -1,9 +1,9 @@
 # Estado do projeto
 
-*Verificado no código e no ambiente em 2026-12-03.*
+*Verificado no código e no ambiente em 2026-12-13.*
 
-- **Git**: a `main` recebeu localmente o trabalho de 2026-12-01 (segurança, lógica, acessibilidade, refatoração, auditoria, feriados, histórico e fila offline); `origin/main` permanece em `b513275`. Os materiais do seminário (`Jornada-Apresentacao-Seminario.*` e `documentação/materiais-4-semestre/`) seguem não rastreados.
-- **Testes**: `tests/ia/run.php` → **57 verificações**, `tests/seguranca/run.php` → **17** e `tests/dominio/run.php` → **88**, todas sem falha; lint PHP limpo em `app/ config/ public/ routes/ tests/`. O workflow `.github/workflows/ci.yml` roda lint e as três suítes em PHP 8.4.
+- **Git**: branch `main` (último commit em `0b4583d`) com reformulação de configurações pessoais de jornada, escalas e vigências implementada localmente.
+- **Testes**: `tests/ia/run.php` → **57 verificações**, `tests/seguranca/run.php` → **17**, `tests/dominio/run.php` → **88** e `tests/jornada_config/run.php` → **82** (total **244 verificações**, 0 falhas); lint PHP limpo em `app/ config/ public/ routes/ tests/`. O workflow `.github/workflows/ci.yml` roda lint e as quatro suítes em PHP 8.4.
 - **Ambiente**: container `jornada` de pé; produção em `https://jornada.joaovrsoares.dev` (Cloudflare Tunnel + Caddy em HTTP + nginx). O container é gerenciado por `/srv/docker/docker-compose.yml` (projeto `docker`, serviço `jornada`), não pelo `compose.dev.yaml` local.
 
 ## Implementado e verificado no código
@@ -16,8 +16,16 @@
 - **Leitura com IA** (`/ia/importar`): upload de folha de ponto em PDF (texto ou imagem), CSV/JSON/TXT ou XLSX (convertido localmente); revisão com avisos por dia; **Comparar** (somente leitura) e **Incluir** (transacional, com confirmação explícita quando sobrescreve dias ou remove fotos); interpretação de feriados, faltas, folgas, atestados e férias (períodos em dias corridos); fim de semana sem batidas é ignorado; dia com qualquer batida nunca é falta.
 - **Comprovante por foto** (`/ia/comprovante`): a IA lê data/hora da foto no Registrar tratando datas no padrão brasileiro `DD/MM/YYYY` (nunca `MM/DD/YYYY`), devolvendo `DD/MM/YYYY` para conversão determinística em `ValoresIa::data()`, e preenche o lançamento; calendário sincroniza com a data lida.
 - **Tema**: `claro`, `escuro` e `sistema` por conta (`usuarios.tema`), aplicação automática sem botão de salvar, script anti-FOUC, glass (`app-glass`) no header, nav mobile, dropdown de perfil e sidebar de Ajustes; compensação da barra inferior do iOS.
-- **Configurações** (`/configuracoes`): categorias `perfil`, `aparencia`, `seguranca`, `aplicativo`, `sobre` (sidebar no desktop, lista no mobile); perfil com Nome | Sobrenome em uma linha; troca de senha.
-- **PWA**: manifest com nome `Jornada` e ícones any/maskable/monochrome (cache-bust `?v=20261129`); service worker v22 (offline, precache); detecção de plataforma com tutoriais (iOS/Safari "Adicionar à Tela de Início"/"Dock", demais com botão de instalação, desconhecido com log do user-agent); sessão persistente por 30 dias em `storage/sessoes` (corrige logout constante no iPhone).
+- **Configurações** (`/configuracoes`): categorias `perfil`, `jornada`, `aparencia`, `seguranca`, `aplicativo`, `sobre` (sidebar no desktop, lista no mobile); perfil com Nome | Sobrenome; troca de senha.
+- **Configurações de jornada com escalas, vigência temporal e legislação (2026-12-13)**:
+  - Tabelas `configuracoes_jornada` e `configuracoes_jornada_historico` criadas via migração não-destrutiva `docker/db/migrations/20261213_configuracoes_jornada.sql` (já aplicada no banco local) e incluídas no `init.sql`.
+  - Escalas operacionais em `App\Dominio\EscalaTrabalho`: `5x2`, `4x3`, `6x1` (folga fixa com distribuição por dia ou revezamento multi-semanal de 2–4 semanas), `12x36` (ciclo contínuo de 48h com suporte a plantões noturnos atravessando a meia-noite) e `personalizada` (ciclo repetitivo de 2 a 56 dias).
+  - Formato de marcação explícito (`sem_intervalo` com 2 batidas vs. `com_intervalo` com 4 batidas e opção de intervalo pré-assinalado pela CLT art. 74, § 2º), controlando diretamente `/registrar`, `/jornada/editar`, Painel, Meu mês, Relatório e `offline.html` (ocultando campos de intervalo no turno único e distinguindo tempo de permanência de horas efetivamente trabalhadas).
+  - Histórico temporal e auditoria em `App\Repositorios\ConfiguracoesJornada` e `HistoricoConfiguracaoJornada`: cada data é apurada pela vigência correspondente (inclusive em mudanças no meio do mês e agendamentos futuros), bloqueio transacional anti-conflito com encerramento automático transparente da vigência aberta anterior, e correções históricas com justificativa obrigatória e flag `corrigida_retroativamente`.
+  - Catálogo temporal de legislação em `App\Dominio\LegislacaoTrabalhista` separado da jornada contratual, cobrindo CF/88 + CLT, **EC nº 141/2026** (42h/2 RSR em 16/12/2026 e 40h/2 RSR em 16/12/2027) e **Decreto nº 13.173/2026** (divisores 210/200 e art. 3º para 12x36), emitindo apenas alertas informativos.
+  - Interface progressiva em `app/Views/configuracoes/_jornada.php` + `public/assets/js/jornada-config.js` (CSP-safe) com card vigente, card de mudança agendada, simulador ao vivo e server-side de 14 dias antes de salvar, e linha do tempo auditável.
+  - Pipeline de IA (`NormalizadorFolha`, `ImportadorFolha`, `ComparadorFolha`, `IaComprovanteController`) integrado às vigências históricas, turnos noturnos e preservação de folgas em fins de semana trabalhados pela escala.
+- **PWA**: manifest com nome `Jornada` e ícones any/maskable/monochrome (cache-bust `?v=20261129`); service worker v23 (offline, precache incluindo `jornada-config.js`); `offline.html` adaptado ao formato de 2 ou 4 batidas; detecção de plataforma com tutoriais; sessão persistente por 30 dias em `storage/sessoes`.
 - **Landing pública** (`/` deslogado): copy humanizada, cartão de ponto de exemplo dinâmico (último dia útil do servidor, fim de semana mostra a sexta anterior; horários fixos 07:58/11:49/13:31/17:44); `/login` redireciona usuários logados para `/`.
 - **Marca/OpenGraph**: logos SVG vetorizados, PNGs renderizados com `rsvg-convert`, favicons, apple-touch-icons e `og-jornada.png`.
 - **Configuração**: apenas `.env.local` (gitignored); `.env.example` enxuto; sem provedor/modelo de IA padrão.
@@ -36,7 +44,7 @@
 
 ## Observações (fatos verificados)
 
-- **Banco local (2026-12-01)**: 2 usuários, 7 registros (todos da conta 1) e `registros_ponto_historico` com 9 entradas (os usuários e registros dos testes temporários foram removidos). O banco foi restaurado sem a tabela de histórico; a migração `20261201_auditoria.sql` foi reaplicada em 2026-12-01. As 72 fotos fictícias de novembro (3,2 MB) foram removidas após confirmar que nenhum registro as referenciava.
+- **Banco local (2026-12-13)**: 3 usuários (`id=1`, `15`, `21`), 38 registros em `registros_ponto` (37 da conta 1 e 1 da conta 21), 3 vigências iniciais migradas em `configuracoes_jornada` e 3 entradas em `configuracoes_jornada_historico` (os testes integrados rodam em transação com `rollBack()`, sem gravar dados fictícios).
 - **Fixtures**: `tests/ia/` contém fotos e PDFs reais (incluindo `espelho-ponto-novembro.pdf`, com dados pessoais) e `fake-ai-server.php`; todos são gitignored — apenas `tests/ia/run.php` é versionado.
 - **`documentação/`**: `diagnostico-pratic-iv.md` descreve o projeto como "apenas uma página de verificação" e com público de empresas/prefeitura — desatualizado em relação ao sistema atual, que é de **gestão pessoal** de ponto. Material acadêmico mantido por valor histórico.
 - **`skills/`**: skills locais (`frontend-design`, `humanizer`) usadas na criação da landing; não estão no git.

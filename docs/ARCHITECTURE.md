@@ -16,9 +16,9 @@ Sistema web em **PHP 8.4 puro** (sem Composer/framework), com MVC próprio, PDO/
 | --- | --- |
 | `app/Core/` | Autoloader, Router, Controller, Database (PDO singleton), Env, Auth, Csrf |
 | `app/Controllers/` | Auth, Home, Jornada, Registrar, Relatorios, Configuracoes, IaBase, IaImportacao, IaComprovante |
-| `app/Dominio/` | `Jornada` (horários, batidas, saldo, assistente, dia direto, sugestão de etapa e classificação do calendário) e `Feriados` (nacionais + móveis) |
+| `app/Dominio/` | `Jornada` (horários, batidas, saldo, assistente, classificação), `Feriados` (nacionais + móveis), `ConfiguracaoJornada` (normalização/validação contratual), `EscalaTrabalho` (5x2, 4x3, 6x1 fixa/alternada, 12x36, personalizada e simulação), `ResolvedorConfiguracaoJornada` (vigência temporal e não-conflito), `ApuradorJornada` (apuração detalhada com virada de meia-noite e intervalo) e `LegislacaoTrabalhista` (marcos legais cronológicos da CF/CLT, EC 141/2026 e Decreto 13.173/2026) |
 | `app/Apresentacao/` | `Ponto` — rótulos/badges, ícones SVG e células HTML |
-| `app/Repositorios/` | `RegistrosPonto` (SQL e transações) e `HistoricoPonto` (trilha de auditoria) |
+| `app/Repositorios/` | `RegistrosPonto` (SQL e transações), `HistoricoPonto` (auditoria de registros), `ConfiguracoesJornada` (vigências temporais e cache por requisição) e `HistoricoConfiguracaoJornada` (auditoria das configurações) |
 | `app/Services/` | `RelatorioMensal`, `ComprovanteStorage`, `Tema`, `CategoriasAjustes`, `Ia/` (pipeline de leitura) |
 | `app/Views/` | Views por área + `layouts/` (principal, autenticacao, landing, identidade-visual, tema-inicial, cabecalho-mes, calendario-painel, cartao-dia, acoes-registro) |
 | `config/` | `database.php` (lê `$_ENV`), `ia.php` (config de IA com defaults) |
@@ -44,7 +44,7 @@ Sistema web em **PHP 8.4 puro** (sem Composer/framework), com MVC próprio, PDO/
 - **Registrar**: `GET|POST /registrar`, `/registrar/ocorrencia`, `/registrar/excluir`, `/registrar/remover-foto`, `/registrar/excluir-batida`, `POST /registrar/offline` (sincronização idempotente da fila offline), `GET /comprovante` (foto com auth).
 - **Meu mês**: `/jornada` (calendário + relatório em abas), `/jornada/editar` (edição do dia); `/relatorios` redireciona para `/jornada?aba=relatorio`; `/relatorios/exportar` gera CSV (`;`, BOM UTF-8, `espelho-ponto-{mes}.csv`).
 - **IA**: `/ia/importar` (upload/processar), `/ia/revisar`, `/ia/comparar`, `/ia/incluir`, `/ia/descartar`, `/ia/comprovante` (JSON).
-- **Configurações**: perfil (nome/sobrenome, jornada, tolerância), tema, senha; categorias em `CategoriasAjustes` (`perfil`, `aparencia`, `seguranca`, `aplicativo`, `sobre`).
+- **Configurações**: perfil (nome/sobrenome), **jornada e escalas** (escalas `5x2`, `4x3`, `6x1` fixa/alternada, `12x36` e `personalizada`, carga diária/semanal, formato de 2 ou 4 marcações, vigências históricas/futuras, simulador antes de salvar e auditoria; rotas `POST /configuracoes/jornada`, `/configuracoes/jornada/encerrar`, `/configuracoes/jornada/cancelar`), tema e senha; categorias em `CategoriasAjustes` (`perfil`, `jornada`, `aparencia`, `seguranca`, `aplicativo`, `sobre`).
 - `RegistrarController` cuida apenas das ações HTTP de registro/edição (upload, validação de formulário e redirecionamentos). As regras puras ficam em `App\Dominio\Jornada` (batidas, minutos, saldo, assistente) e `App\Dominio\Feriados`, o SQL e a auditoria em `App\Repositorios\RegistrosPonto`, e os badges/ícones/células em `App\Apresentacao\Ponto`. A edição do dia exibe o histórico do dia (`_historico.php`).
 
 ## Pipeline de IA (`app/Services/Ia`)
@@ -71,7 +71,9 @@ upload → ProcessadorArquivo → ExtratorFolha | ExtratorComprovante → Normal
 - `usuarios`: `id`, `nome`, `sobrenome`, `email` (único), `senha_hash`, `carga_diaria_minutos` (480), `tolerancia_minutos` (10), `tema` enum `sistema|claro|escuro`, `criado_em`. A conexão PDO ajusta a sessão para `-03:00`, alinhada a `America/Sao_Paulo`.
 - `registros_ponto`: `id`, `usuario_id` (FK cascade), `data`, `tipo` enum `normal|atestado|ferias|folga|feriado|falta`, 4 horários (`entrada`, `saida_intervalo`, `retorno_intervalo`, `saida`), 4 colunas de foto, `observacao`, `criado_em` e `atualizado_em`; único `(usuario_id, data)`.
 - `registros_ponto_historico`: trilha imutável com `usuario_id` (FK cascade), `registro_id`, `data`, `origem` (`manual|ia|sistema`), `acao` (`criado|atualizado|excluido`) e snapshots JSON `dados_antes`/`dados_depois`. É gravada na mesma transação da alteração pelo repositório e pelo `ImportadorFolha`.
-- `docker/db/init.sql` cria tudo; `docker/db/migrations/` (001 nome/sobrenome, 002 tema, 20261127 ferias, 20261201 auditoria) serve para bancos pré-existentes.
+- `configuracoes_jornada`: configurações pessoais de jornada com vigência temporal (`vigencia_inicio`, `vigencia_fim`, `status` `ativa|cancelada`), `tipo_escala` (`5x2|4x3|6x1|12x36|personalizada`), `formato_marcacao` (`com_intervalo|sem_intervalo`), `intervalo_previsto_minutos`, `intervalo_pre_assinalado`, cargas diária/semanal, horários previstos, `atravessa_meia_noite`, `tolerancia_minutos`, `trabalha_feriados`, `data_referencia_ciclo`, `detalhes_escala` (JSON), `acordo_coletivo_ref` e marcação de `corrigida_retroativamente`. As colunas `usuarios.carga_diaria_minutos` e `usuarios.tolerancia_minutos` permanecem sincronizadas com a vigência atual por compatibilidade.
+- `configuracoes_jornada_historico`: trilha imutável das alterações de jornada (`criada`, `agendada`, `encerrada_automaticamente`, `encerrada_manualmente`, `atualizada_futura`, `cancelada_futura`, `corrigida_retroativamente`, `migracao_inicial`), com motivo e snapshots JSON `dados_antes`/`dados_depois`.
+- `docker/db/init.sql` cria tudo; `docker/db/migrations/` (001 nome/sobrenome, 002 tema, 20261127 ferias, 20261201 auditoria, 20261213 configuracoes_jornada) serve para bancos pré-existentes.
 
 ## Front-end
 
@@ -83,8 +85,8 @@ upload → ProcessadorArquivo → ExtratorFolha | ExtratorComprovante → Normal
 ## PWA
 
 - `public/assets/brand/site.webmanifest`: nome `Jornada`, ícones any/maskable/monochrome com cache-bust `?v=20261129` (o Cloudflare servia ícones antigos), shortcuts para Registrar e Meu mês.
-- `public/sw.js` (`VERSAO = jornada-pwa-v22`): navegação network-first com fallback para `offline.html`; assets cache-first com atualização em background; precache de CSS/JS/ícones/tema.
-- `offline.html` é a tela de emergência: mostra a data no fuso de São Paulo, permite registrar as quatro batidas no `localStorage` e exibe a fila; a sincronização acontece quando o app autenticado volta a carregar.
+- `public/sw.js` (`VERSAO = jornada-pwa-v23`): navegação network-first com fallback para `offline.html`; assets cache-first com atualização em background; precache de CSS/JS/ícones/tema (incluindo `jornada-config.js`).
+- `offline.html` é a tela de emergência: mostra a data no fuso de São Paulo, adapta os botões ao formato vigente (`2` ou `4` batidas salvo em `jornada.usuario`), permite enfileirar no `localStorage` e sincroniza ao voltar online.
 - `pwa.js`: detecta Android → iOS/iPadOS (`maxTouchPoints > 1`) → Windows → macOS Safari → macOS Chrome → Linux → desconhecido; mostra "já instalado", botão de instalar ou tutorial (iOS/Safari: Adicionar à Tela de Início / Dock).
 - Nginx serve `/sw.js`, `/offline.html` e o manifest com cache-control e MIME corretos.
 
@@ -111,5 +113,6 @@ upload → ProcessadorArquivo → ExtratorFolha | ExtratorComprovante → Normal
 
 - `tests/ia/run.php`: 55 verificações determinísticas com `TransporteFake`/`ProvedorFake` cobrindo detector de PDF, extratores, normalizador, expansor de períodos, leitor XLSX, plano de atualização e provedores. Fixtures reais (fotos e PDFs) existem em `tests/ia/` mas são gitignored por conterem dados pessoais.
 - `tests/seguranca/run.php`: 17 verificações do limite de tentativas de login, da CSP com nonce e da detecção de HTTPS atrás do proxy.
-- `tests/dominio/run.php`: 88 verificações das regras de ponto (datas e horários, validação de batidas, minutos trabalhados, saldo com tolerância, assistente do dia, dia direto de 6h, sugestão de etapa, mapa e classificação do calendário e feriados nacionais/móveis).
-- `.github/workflows/ci.yml`: lint de todos os arquivos PHP e execução das três suítes em PHP 8.4 (com a extensão `zip`).
+- `tests/dominio/run.php`: 88 verificações das regras base de ponto (datas e horários, validação de batidas, minutos trabalhados, saldo com tolerância, assistente do dia, dia direto de 6h, sugestão de etapa, mapa e classificação do calendário e feriados nacionais/móveis).
+- `tests/jornada_config/run.php`: 82 verificações dos 12 cenários de escalas (`5x2`, `4x3`, `6x1` distribuída e alternada, `12x36`, `personalizada`), virada de meia-noite, formato 2 vs. 4 batidas, mudança no meio do mês, agendamentos futuros, consulta histórica, comparação com espelho, marcações incompletas, legislação trabalhista (EC 141/2026 e Decreto 13.173/2026) e auditoria transacional no MariaDB (com `rollBack()`).
+- `.github/workflows/ci.yml`: lint de todos os arquivos PHP e execução das quatro suítes em PHP 8.4 (com a extensão `zip`).

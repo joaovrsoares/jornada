@@ -39,17 +39,21 @@ if [ ! -d "/var/lib/mysql/mysql" ]; then
     echo "==> Criando banco, usuários e permissões..."
     mariadb --socket=/run/mysqld/mysqld.sock <<-EOSQL
         ALTER USER 'root'@'localhost' IDENTIFIED BY '${DB_ROOT_PASSWORD}';
-        CREATE DATABASE IF NOT EXISTS \`${DB_DATABASE}\`;
+        CREATE DATABASE IF NOT EXISTS \`${DB_DATABASE}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+        CREATE DATABASE IF NOT EXISTS \`${DB_DATABASE}_test\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
         CREATE USER IF NOT EXISTS '${DB_USERNAME}'@'%' IDENTIFIED BY '${DB_PASSWORD}';
         CREATE USER IF NOT EXISTS '${DB_USERNAME}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
         GRANT ALL PRIVILEGES ON \`${DB_DATABASE}\`.* TO '${DB_USERNAME}'@'%';
         GRANT ALL PRIVILEGES ON \`${DB_DATABASE}\`.* TO '${DB_USERNAME}'@'localhost';
+        GRANT ALL PRIVILEGES ON \`${DB_DATABASE}_test\`.* TO '${DB_USERNAME}'@'%';
+        GRANT ALL PRIVILEGES ON \`${DB_DATABASE}_test\`.* TO '${DB_USERNAME}'@'localhost';
         FLUSH PRIVILEGES;
 EOSQL
 
     if [ -f /docker-entrypoint-initdb.d/init.sql ]; then
         echo "==> Executando init.sql..."
         mariadb --socket=/run/mysqld/mysqld.sock -u root -p"${DB_ROOT_PASSWORD}" "${DB_DATABASE}" < /docker-entrypoint-initdb.d/init.sql
+        mariadb --socket=/run/mysqld/mysqld.sock -u root -p"${DB_ROOT_PASSWORD}" "${DB_DATABASE}_test" < /docker-entrypoint-initdb.d/init.sql
     fi
 
     mariadb-admin --socket=/run/mysqld/mysqld.sock -u root -p"${DB_ROOT_PASSWORD}" shutdown

@@ -278,7 +278,9 @@ final class Jornada
         ?string $nomeFeriado,
         int $diaSemana,
         string $data,
-        string $hoje
+        string $hoje,
+        ?bool $trabalhaNaEscala = null,
+        bool $trabalhaFeriados = false
     ): array {
         if ($registro !== null) {
             $tipo = (string) ($registro['tipo'] ?? 'normal');
@@ -288,11 +290,17 @@ final class Jornada
                 : ['estado' => 'lancado', 'ocorrencia' => null];
         }
 
-        if ($nomeFeriado !== null) {
+        if ($nomeFeriado !== null && !$trabalhaFeriados) {
             return ['estado' => 'feriado', 'ocorrencia' => 'feriado'];
         }
 
-        if ($diaSemana === 0 || $diaSemana === 6) {
+        if ($trabalhaNaEscala !== null) {
+            if (!$trabalhaNaEscala) {
+                $estadoDescanso = ($diaSemana === 0 || $diaSemana === 6) ? 'fim_semana' : 'descanso';
+
+                return ['estado' => $estadoDescanso, 'ocorrencia' => null];
+            }
+        } elseif ($diaSemana === 0 || $diaSemana === 6) {
             return ['estado' => 'fim_semana', 'ocorrencia' => null];
         }
 

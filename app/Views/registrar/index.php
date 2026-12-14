@@ -29,10 +29,14 @@ $temHorarioDia = false;
 foreach (array_keys($camposBatida) as $campoDia) {
     $temHorarioDia = $temHorarioDia || !empty($registroAtual[$campoDia]);
 }
-$diaDireto = !empty($registroAtual['entrada'])
-    && !empty($registroAtual['saida'])
-    && empty($registroAtual['saida_intervalo'])
-    && empty($registroAtual['retorno_intervalo']);
+$diaDireto = count($camposBatida) === 2
+    || (!empty($registroAtual['entrada'])
+        && !empty($registroAtual['saida'])
+        && empty($registroAtual['saida_intervalo'])
+        && empty($registroAtual['retorno_intervalo']));
+$diaEscala = $diaEscala ?? [];
+$ultimoDiaBloco = $ultimoDiaBloco ?? Jornada::ehUltimoDiaUtilDaSemana($registroAtual['data']);
+$plantaoNoturnoAberto = $plantaoNoturnoAberto ?? null;
 ?>
 <section class="space-y-5">
     <?php if (!empty($ia_sucesso)): ?>
@@ -67,6 +71,20 @@ $diaDireto = !empty($registroAtual['entrada'])
         <p class="rounded-xl border border-warning-line border-l-4 border-l-amber-500 bg-warning-soft px-4 py-3.5 text-sm font-medium text-warning-ink shadow-2xs">
             Data no futuro (<?= htmlspecialchars(date('d/m/Y', $tsAlvo)) ?>). O lançamento é permitido, mas confira a data antes de salvar.
         </p>
+    <?php endif; ?>
+
+    <?php if ($plantaoNoturnoAberto !== null): ?>
+        <div class="flex flex-col gap-2 rounded-xl border border-info-line border-l-4 border-l-info bg-info-soft px-4 py-3.5 text-sm text-info-ink shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+            <span>
+                Plantão noturno iniciado em <strong class="font-mono"><?= htmlspecialchars($plantaoNoturnoAberto['data_br']) ?></strong> às <strong class="font-mono"><?= htmlspecialchars($plantaoNoturnoAberto['entrada']) ?></strong> ainda está em aberto.
+            </span>
+            <a
+                href="/registrar?data=<?= urlencode($plantaoNoturnoAberto['data']) ?>"
+                class="inline-flex shrink-0 items-center justify-center rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-on-accent hover:bg-accent-hover"
+            >
+                Concluir saída do plantão de ontem →
+            </a>
+        </div>
     <?php endif; ?>
 
     <?php if ($editandoDia): ?>
@@ -325,13 +343,13 @@ $diaDireto = !empty($registroAtual['entrada'])
 
                     <?php if ($proximaBatida === null): ?>
                         <div class="rounded-xl border border-line bg-surface-muted p-4 text-sm text-ink-soft">
-                            <?php if ($diaDireto): ?>
+                            <?php if (count($camposBatida) === 2 || $diaDireto): ?>
                                 Entrada e saída registradas em <strong class="font-mono font-semibold"><?= htmlspecialchars(date('d/m/Y', $tsAlvo)) ?></strong> — dia completo.
                             <?php else: ?>
                                 Todas as 4 batidas de <strong class="font-mono font-semibold"><?= htmlspecialchars(date('d/m/Y', $tsAlvo)) ?></strong> já foram registradas.
                             <?php endif; ?>
-                            <?php if (Jornada::ehUltimoDiaUtilDaSemana($registroAtual['data'])): ?>
-                                <strong class="font-semibold text-ink">Bom final de semana!</strong>
+                            <?php if ($ultimoDiaBloco): ?>
+                                <strong class="font-semibold text-ink">Bom descanso!</strong>
                             <?php endif; ?>
                             Para corrigir algum horário ou anexar comprovante, <a href="/jornada/editar?data=<?= $dataParam ?>" class="font-semibold text-accent hover:underline">edite este dia no Meu mês</a>.
                         </div>
@@ -448,7 +466,7 @@ $diaDireto = !empty($registroAtual['entrada'])
                         </label>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 <?= count($camposBatida) === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-4' ?>">
                         <?php
                         $numCol = 1;
                         foreach ($camposBatida as $campo => $rotulo):

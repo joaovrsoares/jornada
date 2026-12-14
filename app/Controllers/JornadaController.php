@@ -8,6 +8,7 @@ use App\Core\Controller;
 use App\Core\Database;
 use App\Dominio\Feriados;
 use App\Dominio\Jornada;
+use App\Repositorios\ConfiguracoesJornada;
 use App\Repositorios\RegistrosPonto;
 use App\Services\RelatorioMensal;
 
@@ -24,7 +25,9 @@ class JornadaController extends Controller
         $cargaDiaria = (int) $usuario['carga_diaria_minutos'];
         $tolerancia = (int) $usuario['tolerancia_minutos'];
 
-        $dados = RelatorioMensal::carregar($usuarioId, $mes, $cargaDiaria, $tolerancia);
+        $pdo = Database::connection();
+        $resolvedor = (new ConfiguracoesJornada($pdo))->resolvedorParaUsuario($usuario);
+        $dados = RelatorioMensal::carregar($usuarioId, $mes, $cargaDiaria, $tolerancia, $resolvedor);
         $registros = $dados['registros'];
 
         $hoje = date('Y-m-d');
@@ -33,12 +36,6 @@ class JornadaController extends Controller
             $porData[(string) $registro['data']] = $registro;
         }
 
-        // O calendário mostra o mês inteiro: dias lançados, ocorrências
-        // (folga, férias, atestado, feriado), dias úteis em aberto, fins de
-        // semana e dias futuros. O feriado automático entra como ocorrência
-        // mesmo sem registro no banco e prevalece sobre o fim de semana
-        // (docs/DECISIONS.md, 16); o dia continua editável para lançar
-        // trabalho normalmente.
         $dias = [];
         $primeiroTs = strtotime($mes . '-01');
         $ultimoDia = (int) date('t', $primeiroTs);
@@ -48,13 +45,16 @@ class JornadaController extends Controller
             $ts = strtotime($data);
             $diaSemana = (int) date('w', $ts);
             $registro = $porData[$data] ?? null;
+            $diaEscala = $resolvedor->resolverDia($data);
             $nomeFeriado = Feriados::nome($data);
             ['estado' => $estado, 'ocorrencia' => $ocorrencia] = Jornada::classificarDia(
                 $registro,
                 $nomeFeriado,
                 $diaSemana,
                 $data,
-                $hoje
+                $hoje,
+                (bool) $diaEscala['trabalha_escala'],
+                !empty($diaEscala['trabalha_feriados'])
             );
 
             $dias[] = [
@@ -67,10 +67,12 @@ class JornadaController extends Controller
                     : match ($estado) {
                         'futuro' => 'Ainda por vir',
                         'fim_semana' => 'Fim de semana',
+                        'descanso' => (string) ($diaEscala['rotulo_dia'] ?: 'Descanso'),
                         default => 'Sem lançamento',
                     },
                 'ocorrencia' => $ocorrencia,
                 'feriado' => $nomeFeriado,
+                'dia_escala' => $diaEscala,
                 'registro' => $registro,
                 'eh_hoje' => $data === $hoje,
             ];
@@ -86,15 +88,23 @@ class JornadaController extends Controller
             'registros' => $registros,
             'dias' => $dias,
             'mapaCalendario' => Jornada::mapaDoCalendario(
-                (new RegistrosPonto(Database::connection()))->listarDoUsuario($usuarioId)
+                (new RegistrosPonto($pdo))->listarDoUsuario($usuarioId)
             ),
+            'totalPrevistoMes' => $dados['totalPrevistoMes'],
+            'diasPrevistosMes' => $dados['diasPrevistosMes'],
             'totalTrabalhado' => $dados['totalTrabalhado'],
             'totalTrabalhadoMes' => $dados['totalTrabalhado'],
+            'totalIntervalo' => $dados['totalIntervalo'],
+            'totalPermanencia' => $dados['totalPermanencia'],
             'horasExtras' => $dados['horasExtras'],
             'horasDebito' => $dados['horasDebito'],
+            'horasFaltantes' => $dados['horasFaltantes'],
             'saldoLiquido' => $dados['saldoLiquido'],
             'saldoMes' => $dados['saldoLiquido'],
+            'diasIncompletos' => $dados['diasIncompletos'],
             'ocorrencias' => $dados['ocorrencias'],
+            'vigenciasDoMes' => $dados['vigenciasDoMes'],
+            'usaIntervaloNoMes' => $dados['usaIntervaloNoMes'],
         ]);
     }
 }

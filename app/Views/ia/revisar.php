@@ -52,6 +52,7 @@ $statusComparacao = [
     'so_folha' => ['Só na folha', 'bg-info-soft text-info-ink ring-info/20'],
     'so_jornada' => ['Só no Jornada', 'bg-canvas text-ink-soft ring-line-strong'],
     'final_semana' => ['Final de semana', 'bg-canvas text-muted ring-line-strong'],
+    'descanso_escala' => ['Descanso da escala', 'bg-canvas text-muted ring-line-strong'],
 ];
 ?>
 <section class="space-y-5">
@@ -328,10 +329,24 @@ $statusComparacao = [
             <div class="flex flex-wrap gap-x-4 gap-y-1 border-b border-line px-5 py-3 text-xs text-muted sm:px-6">
                 <span><strong class="font-semibold text-ink-soft"><?= (int) $totais['dias_folha'] ?></strong> dias na folha</span>
                 <span><strong class="font-semibold text-ink-soft"><?= (int) $totais['dias_jornada'] ?></strong> dias no Jornada</span>
+                <?php if (isset($totais['total_previsto'])): ?>
+                    <span>Previsto: <strong class="font-mono font-semibold text-ink-soft"><?= Jornada::formatarMinutos((int) $totais['total_previsto']) ?></strong></span>
+                <?php endif; ?>
                 <span><strong class="font-semibold text-warning-ink"><?= (int) $totais['divergentes'] ?></strong> divergentes</span>
                 <span><strong class="font-semibold text-sky-700"><?= (int) $totais['so_folha'] ?></strong> só na folha</span>
                 <span><strong class="font-semibold text-ink-soft"><?= (int) $totais['so_jornada'] ?></strong> só no Jornada</span>
+                <?php if (!empty($totais['incompletos_jornada']) || !empty($totais['incompletos_folha'])): ?>
+                    <span class="font-semibold text-warning-ink">
+                        Incompletos: <?= (int) ($totais['incompletos_jornada'] ?? 0) ?> Jornada / <?= (int) ($totais['incompletos_folha'] ?? 0) ?> folha
+                    </span>
+                <?php endif; ?>
             </div>
+            <?php if (!empty($comparacao['vigencias']) && is_array($comparacao['vigencias'])): ?>
+                <div class="border-b border-line bg-surface-muted/60 px-5 py-2 text-xs text-muted sm:px-6">
+                    <span class="font-semibold text-ink-soft">Vigência aplicada:</span>
+                    <?= htmlspecialchars(implode(' · ', $comparacao['vigencias'])) ?>
+                </div>
+            <?php endif; ?>
 
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[54rem] border-collapse text-sm">
@@ -353,8 +368,8 @@ $statusComparacao = [
                             $jornada = $linha['jornada'];
                             $tipoFolha = (string) ($folha['tipo'] ?? 'normal');
                             $tipoJornada = (string) ($jornada['tipo'] ?? 'normal');
-                            $mostrarTipoFolha = $linha['status'] !== 'final_semana' && $tipoFolha !== 'normal';
-                            $mostrarTipoJornada = $linha['status'] !== 'final_semana' && $tipoJornada !== 'normal';
+                            $mostrarTipoFolha = !in_array($linha['status'], ['final_semana', 'descanso_escala'], true) && $tipoFolha !== 'normal';
+                            $mostrarTipoJornada = !in_array($linha['status'], ['final_semana', 'descanso_escala'], true) && $tipoJornada !== 'normal';
                             $fmt = static function (array|null $registro): string {
                                 if ($registro === null) {
                                     return '—';

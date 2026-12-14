@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Database;
+use App\Repositorios\ConfiguracoesJornada;
 use App\Services\Ia\ComparadorFolha;
 use App\Services\Ia\ErroIa;
 use App\Services\Ia\ExtratorFolha;
@@ -112,11 +113,12 @@ class IaImportacaoController extends IaBaseController
                 $extracao = $this->refazerLeituraPorImagens($processador, $extrator, $resultado, $avisos, $usuario['nome_completo'], $mes);
             }
 
-            $normalizado = NormalizadorFolha::normalizar($extracao['dias'], $mes);
+            $resolvedor = (new ConfiguracoesJornada(Database::connection()))->resolvedorParaUsuario($usuario);
+            $normalizado = NormalizadorFolha::normalizar($extracao['dias'], $mes, $resolvedor);
 
             if ($resultado['origem'] === 'pdf_texto' && $normalizado['dias'] === []) {
                 $extracao = $this->refazerLeituraPorImagens($processador, $extrator, $resultado, $avisos, $usuario['nome_completo'], $mes);
-                $normalizado = NormalizadorFolha::normalizar($extracao['dias'], $mes);
+                $normalizado = NormalizadorFolha::normalizar($extracao['dias'], $mes, $resolvedor);
             }
 
             if ($normalizado['dias'] === []) {
@@ -210,8 +212,11 @@ class IaImportacaoController extends IaBaseController
         $avisos = [];
 
         try {
+            $usuario = ConfiguracoesController::obterUsuario();
+            $pdo = Database::connection();
+            $resolvedor = (new ConfiguracoesJornada($pdo))->resolvedorParaUsuario($usuario);
             $diasPostados = $_POST['dias'] ?? [];
-            $normalizado = NormalizadorFolha::normalizar(is_array($diasPostados) ? $diasPostados : [], (string) $sessao['mes']);
+            $normalizado = NormalizadorFolha::normalizar(is_array($diasPostados) ? $diasPostados : [], (string) $sessao['mes'], $resolvedor);
 
             $dias = $normalizado['dias'];
             $avisos = $normalizado['avisos'];
@@ -231,14 +236,14 @@ class IaImportacaoController extends IaBaseController
             }
 
             $mes = NormalizadorFolha::mesDosDias($dias) ?? (string) $sessao['mes'];
-            $usuario = ConfiguracoesController::obterUsuario();
-            $comparador = new ComparadorFolha(Database::connection());
+            $comparador = new ComparadorFolha($pdo);
             $comparacao = $comparador->comparar(
                 (int) $usuario['id'],
                 $mes,
                 $dias,
                 (int) $usuario['carga_diaria_minutos'],
-                (int) $usuario['tolerancia_minutos']
+                (int) $usuario['tolerancia_minutos'],
+                $resolvedor
             );
 
             $sessao['dias'] = $dias;
@@ -271,12 +276,14 @@ class IaImportacaoController extends IaBaseController
         $usuario = ConfiguracoesController::obterUsuario();
 
         try {
+            $pdo = Database::connection();
+            $resolvedor = (new ConfiguracoesJornada($pdo))->resolvedorParaUsuario($usuario);
             $formularioRevisao = ($_POST['revisao_form'] ?? '') === '1';
             $diasPostados = $_POST['dias'] ?? [];
             $base = $formularioRevisao
                 ? (is_array($diasPostados) ? $diasPostados : [])
                 : $sessao['dias'];
-            $normalizado = NormalizadorFolha::normalizar($base, (string) $sessao['mes']);
+            $normalizado = NormalizadorFolha::normalizar($base, (string) $sessao['mes'], $resolvedor);
 
             $dias = $normalizado['dias'];
             $erros = $normalizado['erros'];
@@ -295,7 +302,7 @@ class IaImportacaoController extends IaBaseController
             }
 
             $mes = NormalizadorFolha::mesDosDias($dias) ?? (string) $sessao['mes'];
-            $resumo = ResumoImportacao::calcular(Database::connection(), (int) $usuario['id'], $mes, $dias);
+            $resumo = ResumoImportacao::calcular($pdo, (int) $usuario['id'], $mes, $dias);
 
             if (($resumo['dias_existentes'] > 0 || $resumo['fotos_removidas'] > 0)
                 && ($_POST['confirmar_substituicao'] ?? '') !== '1'
@@ -308,7 +315,7 @@ class IaImportacaoController extends IaBaseController
                 return;
             }
 
-            $resultado = (new ImportadorFolha(Database::connection()))->importar((int) $usuario['id'], $dias);
+            $resultado = (new ImportadorFolha($pdo))->importar((int) $usuario['id'], $dias, $resolvedor);
 
             SessaoLeituraIa::limpar();
 

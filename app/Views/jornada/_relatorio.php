@@ -6,6 +6,12 @@ use App\Apresentacao\Ponto;
 
 
 $nomeMesRef = Jornada::formatarMesAno($mes);
+$mostrarColunasIntervalo = $usaIntervaloNoMes ?? true;
+$totalPrevistoMes = (int) ($totalPrevistoMes ?? 0);
+$totalIntervalo = (int) ($totalIntervalo ?? 0);
+$diasIncompletos = (int) ($diasIncompletos ?? 0);
+$vigenciasDoMes = is_array($vigenciasDoMes ?? null) ? $vigenciasDoMes : [];
+$colspanFechamento = $mostrarColunasIntervalo ? 6 : 4;
 ?>
     <article class="overflow-hidden rounded-2xl border border-inverse-line bg-inverse text-white shadow-md print:border-line-strong print:bg-surface print:text-ink print:shadow-none">
         <div class="grid grid-cols-2 gap-px border-t border-inverse-line bg-inverse-soft lg:grid-cols-4 print:border-line-strong print:bg-line">
@@ -14,7 +20,10 @@ $nomeMesRef = Jornada::formatarMesAno($mes);
                 <p class="mt-0.5 whitespace-nowrap font-mono text-xl font-bold tracking-tight sm:text-2xl text-white tabular-nums print:text-ink">
                     <?= Jornada::formatarMinutos($totalTrabalhado) ?>
                 </p>
-                <small class="mt-0.5 block text-xs text-muted print:text-ink-soft">Soma líquida do mês</small>
+                <small class="mt-0.5 block text-xs text-muted print:text-ink-soft">
+                    Previsto no mês: <?= Jornada::formatarMinutos($totalPrevistoMes) ?>
+                    <?php if ($totalIntervalo > 0): ?> · Int.: <?= Jornada::formatarMinutos($totalIntervalo) ?><?php endif; ?>
+                </small>
             </article>
 
             <article class="bg-inverse-strong px-4 py-3.5 sm:px-6 sm:py-4 print:bg-surface">
@@ -52,16 +61,36 @@ $nomeMesRef = Jornada::formatarMesAno($mes);
                 <strong class="mt-0.5 block text-sm font-bold text-white print:text-ink"><?= htmlspecialchars($nomeMesRef) ?></strong>
             </div>
             <div>
-                <small class="block text-xs font-medium text-muted print:text-ink-soft">Jornada diária contratada</small>
-                <strong class="mt-0.5 block font-mono text-sm font-bold text-white tabular-nums print:text-ink">
-                    <?= Jornada::formatarMinutos($cargaDiaria) ?>
-                    <?= !empty($tolerancia) ? '(±' . (int) $tolerancia . 'm)' : '' ?>
-                </strong>
+                <small class="block text-xs font-medium text-muted print:text-ink-soft">Jornada vigente no período</small>
+                <?php if (count($vigenciasDoMes) > 1): ?>
+                    <ul class="mt-0.5 space-y-0.5 text-xs font-semibold text-white print:text-ink">
+                        <?php foreach ($vigenciasDoMes as $vMes): ?>
+                            <li class="font-mono tabular-nums">
+                                <?= htmlspecialchars($vMes['inicio_br']) ?>–<?= htmlspecialchars($vMes['fim_br']) ?>: <?= htmlspecialchars($vMes['resumo']) ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php elseif ($vigenciasDoMes !== []): ?>
+                    <strong class="mt-0.5 block text-xs font-bold text-white print:text-ink">
+                        <?= htmlspecialchars($vigenciasDoMes[0]['resumo']) ?>
+                        <?= !empty($vigenciasDoMes[0]['tolerancia']) ? '(±' . (int) $vigenciasDoMes[0]['tolerancia'] . 'm)' : '' ?>
+                    </strong>
+                <?php else: ?>
+                    <strong class="mt-0.5 block font-mono text-sm font-bold text-white tabular-nums print:text-ink">
+                        <?= Jornada::formatarMinutos($cargaDiaria) ?>
+                        <?= !empty($tolerancia) ? '(±' . (int) $tolerancia . 'm)' : '' ?>
+                    </strong>
+                <?php endif; ?>
             </div>
             <div>
                 <small class="block text-xs font-medium text-muted print:text-ink-soft">Dias registrados</small>
                 <strong class="mt-0.5 block font-mono text-sm font-bold text-white tabular-nums print:text-ink">
                     <?= count($registros) ?>
+                    <?php if ($diasIncompletos > 0): ?>
+                        <span class="font-sans text-xs font-semibold text-amber-300 print:text-warning-ink">
+                            (<?= $diasIncompletos ?> incompleto<?= $diasIncompletos === 1 ? '' : 's' ?>)
+                        </span>
+                    <?php endif; ?>
                     <?php if ($ocorrencias['atestado'] || $ocorrencias['ferias'] || $ocorrencias['folga'] || $ocorrencias['falta']): ?>
                         <span class="font-sans text-xs font-normal text-faint print:text-ink-soft">
                             (<?= $ocorrencias['atestado'] ?> atest., <?= $ocorrencias['ferias'] ?> férias, <?= $ocorrencias['folga'] ?> folga, <?= $ocorrencias['falta'] ?> falta)
@@ -141,8 +170,10 @@ $nomeMesRef = Jornada::formatarMesAno($mes);
                             <th scope="col" class="px-4 py-3 whitespace-nowrap">Data</th>
                             <th scope="col" class="px-3 py-3 whitespace-nowrap">Ocorrência</th>
                             <th scope="col" class="px-3 py-3 whitespace-nowrap">Entrada</th>
-                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Saída int.</th>
-                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Retorno</th>
+                            <?php if ($mostrarColunasIntervalo): ?>
+                                <th scope="col" class="px-3 py-3 whitespace-nowrap">Saída int.</th>
+                                <th scope="col" class="px-3 py-3 whitespace-nowrap">Retorno</th>
+                            <?php endif; ?>
                             <th scope="col" class="px-3 py-3 whitespace-nowrap">Saída</th>
                             <th scope="col" class="px-3 py-3 whitespace-nowrap">Trabalhado</th>
                             <th scope="col" class="px-3 py-3 whitespace-nowrap">Saldo</th>
@@ -166,15 +197,22 @@ $nomeMesRef = Jornada::formatarMesAno($mes);
                                     </span>
                                 </td>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'entrada') ?></td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'saida_intervalo') ?></td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'retorno_intervalo') ?></td>
+                                <?php if ($mostrarColunasIntervalo): ?>
+                                    <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'saida_intervalo') ?></td>
+                                    <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'retorno_intervalo') ?></td>
+                                <?php endif; ?>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'saida') ?></td>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums">
                                     <strong class="font-semibold text-ink"><?= Jornada::formatarMinutos($item['minutos_trabalhados']) ?></strong>
+                                    <?php if (!empty($item['minutos_intervalo'])): ?>
+                                        <span class="block text-xs text-muted">Int. <?= Jornada::formatarMinutos((int) $item['minutos_intervalo']) ?></span>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums">
                                     <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold <?= $item['classe_saldo'] ?>">
-                                        <?= $item['saldo_minutos'] === null ? 'Aberto' : Jornada::formatarMinutos($item['saldo_minutos'], true) ?>
+                                        <?= $item['saldo_minutos'] === null
+                                            ? (($item['situacao_marcacao'] ?? '') === 'incompleta' ? 'Incompleto' : 'Aberto')
+                                            : Jornada::formatarMinutos($item['saldo_minutos'], true) ?>
                                     </span>
                                 </td>
                                 <td class="px-3 py-2.5 whitespace-nowrap">
@@ -190,7 +228,7 @@ $nomeMesRef = Jornada::formatarMesAno($mes);
                     </tbody>
                     <tfoot>
                         <tr class="border-t-2 border-line bg-surface-muted font-semibold text-ink">
-                            <td colspan="6" class="px-4 py-3 text-xs">
+                            <td colspan="<?= $colspanFechamento ?>" class="px-4 py-3 text-xs">
                                 <strong>Fechamento do período (<?= count($registros) ?> <?= count($registros) === 1 ? 'dia' : 'dias' ?>)</strong>
                             </td>
                             <td class="px-3 py-3 font-mono text-xs whitespace-nowrap tabular-nums">

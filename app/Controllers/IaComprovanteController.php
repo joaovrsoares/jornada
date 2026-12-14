@@ -6,7 +6,9 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Database;
+use App\Dominio\ApuradorJornada;
 use App\Dominio\Jornada;
+use App\Repositorios\ConfiguracoesJornada;
 use App\Repositorios\RegistrosPonto;
 use App\Services\Ia\ErroIa;
 use App\Services\Ia\ExtratorComprovante;
@@ -56,22 +58,56 @@ final class IaComprovanteController extends IaBaseController
             $extrator = new ExtratorComprovante(ProvedorFactory::criar($config));
             $dados = $extrator->extrair($resultado['imagens'], $resultado['texto']);
 
-            $usuario = Auth::usuario();
-            $cargaDiaria = (int) ($usuario['carga_diaria_minutos'] ?? 480);
-            $registro = Jornada::dataValida((string) $dados['data'])
-                ? (new RegistrosPonto(Database::connection()))->buscarDoDia($usuarioId, (string) $dados['data'])
-                : null;
-            $sugestao = Jornada::sugerirBatida(
-                $registro ?? Jornada::REGISTRO_VAZIO,
-                $dados['hora'],
-                $cargaDiaria
-            );
+            $usuario = ConfiguracoesController::obterUsuario();
+            $pdo = Database::connection();
+            $repoRegistros = new RegistrosPonto($pdo);
+            $resolvedor = (new ConfiguracoesJornada($pdo))->resolvedorParaUsuario($usuario);
+
+            $dataDetectada = (string) ($dados['data'] ?? '');
+            $horaDetectada = $dados['hora'] ?? null;
+            $avisos = is_array($dados['avisos'] ?? null) ? $dados['avisos'] : [];
+            $sugestao = null;
+
+            if (Jornada::dataValida($dataDetectada)) {
+                $registro = $repoRegistros->buscarDoDia($usuarioId, $dataDetectada);
+                $horaMin = Jornada::paraMinutos(is_string($horaDetectada) ? $horaDetectada : null);
+
+                // Se for saída matinal de um plantão noturno aberto na véspera, vincula à data de início do plantão.
+                $vinculouOntem = false;
+                if ($registro === null && $horaMin !== null && $horaMin <= 720) {
+                    $vespera = date('Y-m-d', strtotime($dataDetectada . ' -1 day'));
+                    $escalaVespera = $resolvedor->resolverDia($vespera);
+                    if (!empty($escalaVespera['atravessa_meia_noite'])) {
+                        $regVespera = $repoRegistros->buscarDoDia($usuarioId, $vespera);
+                        if (
+                            $regVespera !== null
+                            && ($regVespera['tipo'] ?? 'normal') === 'normal'
+                            && !empty($regVespera['entrada'])
+                            && empty($regVespera['saida'])
+                        ) {
+                            $dataDetectada = $vespera;
+                            $sugestao = ApuradorJornada::sugerirBatidaParaDia($regVespera, $horaDetectada, $escalaVespera);
+                            $avisos[] = 'Comprovante matinal vinculado ao plantão noturno iniciado em ' . date('d/m/Y', strtotime($vespera)) . '.';
+                            $vinculouOntem = true;
+                        }
+                    }
+                }
+
+                if (!$vinculouOntem) {
+                    $diaEscala = $resolvedor->resolverDia($dataDetectada);
+                    $sugestao = ApuradorJornada::sugerirBatidaParaDia(
+                        $registro ?? Jornada::REGISTRO_VAZIO,
+                        $horaDetectada,
+                        $diaEscala
+                    );
+                }
+            }
 
             $responder(200, [
                 'ok' => true,
-                'data' => $dados['data'],
-                'hora' => $dados['hora'],
-                'avisos' => $dados['avisos'],
+                'data' => $dataDetectada,
+                'hora' => $horaDetectada,
+                'avisos' => $avisos,
                 'campo_sugerido' => $sugestao['campo'] ?? null,
                 'sugestao_motivo' => $sugestao['motivo'] ?? null,
             ]);

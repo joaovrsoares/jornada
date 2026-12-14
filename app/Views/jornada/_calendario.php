@@ -6,6 +6,8 @@ use App\Apresentacao\Ponto;
 
 
 $jsonMapaCalendario = Ponto::jsonMapaCalendario($mapaCalendario ?? []);
+$mostrarColunasIntervalo = $usaIntervaloNoMes ?? true;
+$colspanSemBatidas = $mostrarColunasIntervalo ? 8 : 6;
 ?>
     <article
         class="overflow-hidden rounded-2xl border border-inverse-line bg-inverse text-white shadow-md"
@@ -130,8 +132,10 @@ $jsonMapaCalendario = Ponto::jsonMapaCalendario($mapaCalendario ?? []);
                             <th scope="col" class="px-4 py-3 whitespace-nowrap">Data</th>
                             <th scope="col" class="px-3 py-3 whitespace-nowrap">Tipo</th>
                             <th scope="col" class="px-3 py-3 whitespace-nowrap">Entrada</th>
-                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Saída int.</th>
-                            <th scope="col" class="px-3 py-3 whitespace-nowrap">Retorno</th>
+                            <?php if ($mostrarColunasIntervalo): ?>
+                                <th scope="col" class="px-3 py-3 whitespace-nowrap">Saída int.</th>
+                                <th scope="col" class="px-3 py-3 whitespace-nowrap">Retorno</th>
+                            <?php endif; ?>
                             <th scope="col" class="px-3 py-3 whitespace-nowrap">Saída</th>
                             <th scope="col" class="px-3 py-3 whitespace-nowrap">Total</th>
                             <th scope="col" class="px-3 py-3 whitespace-nowrap">Saldo</th>
@@ -161,7 +165,7 @@ $jsonMapaCalendario = Ponto::jsonMapaCalendario($mapaCalendario ?? []);
                                 <td class="px-3 py-2.5 whitespace-nowrap">
                                     <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium <?= Ponto::CLASSES_TIPO[$ocorrencia] ?? Ponto::CLASSES_TIPO['normal'] ?>"<?php if ($dia['feriado'] !== null): ?> title="<?= htmlspecialchars($dia['feriado']) ?>"<?php endif; ?>><?= htmlspecialchars($dia['rotulo_estado']) ?></span>
                                 </td>
-                                <td colspan="8" class="px-3 py-2.5 text-xs text-faint">Sem batidas</td>
+                                <td colspan="<?= $colspanSemBatidas ?>" class="px-3 py-2.5 text-xs text-faint">Sem batidas</td>
                                 <td class="px-4 py-2.5 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center justify-end gap-1">
                                         <?php if ($registro !== null): ?>
@@ -192,8 +196,10 @@ $jsonMapaCalendario = Ponto::jsonMapaCalendario($mapaCalendario ?? []);
                                     <span class="inline-flex items-center rounded-md bg-canvas px-2 py-0.5 text-xs font-medium text-ink-soft ring-1 ring-inset ring-line"><?= $dia['rotulo_estado'] ?></span>
                                 </td>
                                 <td class="px-3 py-2.5 font-mono text-xs text-faint">—</td>
-                                <td class="px-3 py-2.5 font-mono text-xs text-faint">—</td>
-                                <td class="px-3 py-2.5 font-mono text-xs text-faint">—</td>
+                                <?php if ($mostrarColunasIntervalo): ?>
+                                    <td class="px-3 py-2.5 font-mono text-xs text-faint">—</td>
+                                    <td class="px-3 py-2.5 font-mono text-xs text-faint">—</td>
+                                <?php endif; ?>
                                 <td class="px-3 py-2.5 font-mono text-xs text-faint">—</td>
                                 <td class="px-3 py-2.5 font-mono text-xs text-faint">—</td>
                                 <td class="px-3 py-2.5 font-mono text-xs text-faint">—</td>
@@ -228,15 +234,19 @@ $jsonMapaCalendario = Ponto::jsonMapaCalendario($mapaCalendario ?? []);
                                     </span>
                                 </td>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'entrada') ?></td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'saida_intervalo') ?></td>
-                                <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'retorno_intervalo') ?></td>
+                                <?php if ($mostrarColunasIntervalo): ?>
+                                    <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'saida_intervalo') ?></td>
+                                    <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'retorno_intervalo') ?></td>
+                                <?php endif; ?>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums text-ink-soft"><?= Ponto::renderizarCelulaBatida($item, 'saida') ?></td>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums">
                                     <strong class="font-semibold text-ink"><?= Jornada::formatarMinutos($item['minutos_trabalhados']) ?></strong>
                                 </td>
                                 <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums">
                                     <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold <?= $item['classe_saldo'] ?>">
-                                        <?= $item['saldo_minutos'] === null ? 'Aberto' : Jornada::formatarMinutos($item['saldo_minutos'], true) ?>
+                                        <?= $item['saldo_minutos'] === null
+                                            ? (($item['situacao_marcacao'] ?? '') === 'incompleta' ? 'Incompleto' : 'Aberto')
+                                            : Jornada::formatarMinutos($item['saldo_minutos'], true) ?>
                                     </span>
                                 </td>
                                 <td class="px-3 py-2.5 whitespace-nowrap">

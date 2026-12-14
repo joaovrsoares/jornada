@@ -7,7 +7,9 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
+use App\Dominio\ApuradorJornada;
 use App\Dominio\Jornada;
+use App\Repositorios\ConfiguracoesJornada;
 use App\Repositorios\RegistrosPonto;
 use App\Services\ComprovanteStorage;
 
@@ -41,14 +43,45 @@ class RegistrarController extends Controller
 
         $usuario = ConfiguracoesController::obterUsuario();
         $usuarioId = $usuario['id'];
-        $cargaDiaria = $usuario['carga_diaria_minutos'];
-        $tolerancia = $usuario['tolerancia_minutos'];
+        $resolvedor = (new ConfiguracoesJornada(Database::connection()))->resolvedorParaUsuario($usuario);
+        $diaEscala = $resolvedor->resolverDia($dataAlvo);
 
         $registros = $this->registros();
         $registroAtual = $registros->buscarDoDia($usuarioId, $dataAlvo)
             ?: Jornada::REGISTRO_VAZIO + ['data' => $dataAlvo];
 
-        $proximaBatida = Jornada::proximaBatida($registroAtual, $cargaDiaria);
+        // Se o usuário abriu /registrar hoje sem ?data= e ontem tem plantão noturno em aberto,
+        // exibe atalho claro para concluir a saída do plantão de ontem.
+        $plantaoNoturnoAberto = null;
+        if ($modo === 'individual' && empty($_GET['data']) && $dataAlvo === $hoje && empty($registroAtual['entrada'])) {
+            $ontem = date('Y-m-d', strtotime($hoje . ' -1 day'));
+            $escalaOntem = $resolvedor->resolverDia($ontem);
+            if (!empty($escalaOntem['atravessa_meia_noite'])) {
+                $regOntem = $registros->buscarDoDia($usuarioId, $ontem);
+                if (
+                    $regOntem !== null
+                    && ($regOntem['tipo'] ?? 'normal') === 'normal'
+                    && !empty($regOntem['entrada'])
+                    && empty($regOntem['saida'])
+                ) {
+                    $plantaoNoturnoAberto = [
+                        'data' => $ontem,
+                        'data_br' => date('d/m/Y', strtotime($ontem)),
+                        'entrada' => Jornada::horaCurta((string) $regOntem['entrada']),
+                    ];
+                }
+            }
+        }
+
+        $proximaBatida = ApuradorJornada::proximaBatidaParaDia($registroAtual, $diaEscala);
+        $temIntervaloGravado = !empty($registroAtual['saida_intervalo']) || !empty($registroAtual['retorno_intervalo']);
+        $formatoSemIntervalo = ($diaEscala['formato_marcacao'] ?? 'com_intervalo') === 'sem_intervalo';
+        $camposBatida = ($formatoSemIntervalo && !$temIntervaloGravado)
+            ? [
+                'entrada' => Jornada::CAMPOS_BATIDA['entrada'],
+                'saida' => Jornada::CAMPOS_BATIDA['saida'],
+            ]
+            : Jornada::CAMPOS_BATIDA;
 
         $mesAlvo = substr($dataAlvo, 0, 7);
         $todosRegistros = $registros->listarDoUsuario($usuarioId);
@@ -57,14 +90,15 @@ class RegistrarController extends Controller
         foreach ($todosRegistros as $reg) {
             $dataReg = (string) $reg['data'];
             if (str_starts_with($dataReg, $mesAlvo) && $dataReg !== $dataAlvo) {
-                $s = Jornada::calcularSaldoDia($reg, $cargaDiaria, $tolerancia);
-                if ($s !== null) {
-                    $saldoAnteriorMes += $s;
+                $apuradoReg = ApuradorJornada::apurarDia($reg, $resolvedor->resolverDia($dataReg), $hoje);
+                if ($apuradoReg['saldo_minutos'] !== null) {
+                    $saldoAnteriorMes += (int) $apuradoReg['saldo_minutos'];
                 }
             }
         }
 
-        $assistente = Jornada::calcularAssistenteDia($registroAtual, $cargaDiaria, $saldoAnteriorMes);
+        $diasRestantesMes = $resolvedor->contarDiasTrabalhoRestantesMes($dataAlvo);
+        $assistente = ApuradorJornada::calcularAssistenteParaDia($registroAtual, $diaEscala, $saldoAnteriorMes, $diasRestantesMes);
         $historico = $modo === 'completo' ? $registros->historicoDoDia($usuarioId, $dataAlvo) : [];
 
         $this->view('registrar/index', [
@@ -74,7 +108,10 @@ class RegistrarController extends Controller
             'hoje' => $hoje,
             'agora' => $agora,
             'modo' => $modo,
-            'camposBatida' => Jornada::CAMPOS_BATIDA,
+            'camposBatida' => $camposBatida,
+            'diaEscala' => $diaEscala,
+            'ultimoDiaBloco' => $resolvedor->ehUltimoDiaTrabalhoBloco($dataAlvo),
+            'plantaoNoturnoAberto' => $plantaoNoturnoAberto,
             'proximaBatida' => $proximaBatida,
             'registroAtual' => $registroAtual,
             'assistente' => $assistente,
@@ -104,6 +141,12 @@ class RegistrarController extends Controller
         $urlVoltar = $modo === 'completo'
             ? '/jornada/editar?data=' . urlencode($data)
             : '/registrar?data=' . urlencode($data);
+
+        $usuario = ConfiguracoesController::obterUsuario();
+        $resolvedor = (new ConfiguracoesJornada(Database::connection()))->resolvedorParaUsuario($usuario);
+        $diaEscala = $resolvedor->resolverDia($data);
+        $permiteVirada = !empty($diaEscala['atravessa_meia_noite']);
+        $formatoSemIntervalo = ($diaEscala['formato_marcacao'] ?? 'com_intervalo') === 'sem_intervalo';
 
         $existente = $this->registros()->buscarDoDia($usuarioId, $data) ?: Jornada::REGISTRO_VAZIO;
 
@@ -136,6 +179,12 @@ class RegistrarController extends Controller
                 ]);
             }
 
+            if ($formatoSemIntervalo && in_array($campo, ['saida_intervalo', 'retorno_intervalo'], true)) {
+                $this->redirect($urlVoltar, [
+                    'erro' => 'Sua jornada vigente nesta data é de turno único (sem intervalo). Registre apenas Entrada ou Saída.',
+                ]);
+            }
+
             if (!empty($existente[$campo])) {
                 $rotulo = Jornada::CAMPOS_BATIDA[$campo];
                 $horaExistente = Jornada::horaCurta($existente[$campo]);
@@ -150,7 +199,7 @@ class RegistrarController extends Controller
                 : $this->horaDoPost($horaInformada, 'Horário da batida', $urlVoltar);
             $candidato[$campo] = $hora;
 
-            $erro = Jornada::validarBatidas($candidato);
+            $erro = ApuradorJornada::validarBatidasComEscala($candidato, $permiteVirada);
             if ($erro !== null) {
                 $this->redirect($urlVoltar, ['erro' => $erro]);
             }
@@ -170,12 +219,17 @@ class RegistrarController extends Controller
 
             $candidato['tipo'] = $tipo;
             $candidato['entrada'] = $this->horaDoPost($_POST['entrada'] ?? null, Jornada::CAMPOS_BATIDA['entrada'], $urlVoltar);
-            $candidato['saida_intervalo'] = $this->horaDoPost($_POST['saida_intervalo'] ?? null, Jornada::CAMPOS_BATIDA['saida_intervalo'], $urlVoltar);
-            $candidato['retorno_intervalo'] = $this->horaDoPost($_POST['retorno_intervalo'] ?? null, Jornada::CAMPOS_BATIDA['retorno_intervalo'], $urlVoltar);
+            if ($formatoSemIntervalo && !array_key_exists('saida_intervalo', $_POST) && !array_key_exists('retorno_intervalo', $_POST)) {
+                $candidato['saida_intervalo'] = null;
+                $candidato['retorno_intervalo'] = null;
+            } else {
+                $candidato['saida_intervalo'] = $this->horaDoPost($_POST['saida_intervalo'] ?? null, Jornada::CAMPOS_BATIDA['saida_intervalo'], $urlVoltar);
+                $candidato['retorno_intervalo'] = $this->horaDoPost($_POST['retorno_intervalo'] ?? null, Jornada::CAMPOS_BATIDA['retorno_intervalo'], $urlVoltar);
+            }
             $candidato['saida'] = $this->horaDoPost($_POST['saida'] ?? null, Jornada::CAMPOS_BATIDA['saida'], $urlVoltar);
             $candidato['observacao'] = trim($_POST['observacao'] ?? '') ?: null;
 
-            $erro = Jornada::validarBatidas($candidato);
+            $erro = ApuradorJornada::validarBatidasComEscala($candidato, $permiteVirada);
             if ($erro !== null) {
                 $this->redirect($urlVoltar, ['erro' => $erro]);
             }
@@ -298,53 +352,137 @@ class RegistrarController extends Controller
             echo json_encode($dados, JSON_UNESCAPED_UNICODE);
         };
 
-        $usuarioId = (int) Auth::id();
         $data = (string) ($_POST['data'] ?? '');
         $campo = (string) ($_POST['campo'] ?? '');
         $hora = Jornada::horaCurta(trim((string) ($_POST['hora'] ?? '')));
 
+        $usuario = ConfiguracoesController::obterUsuario();
+        $resultado = self::aplicarPontoOffline(Database::connection(), $usuario, $data, $campo, $hora);
+        $responder($resultado['status_http'], $resultado['corpo']);
+    }
+
+    /**
+     * Regra de aplicação idempotente de um ponto vindo da fila offline do PWA.
+     *
+     * @param array<string, mixed> $usuario
+     * @return array{status_http: int, corpo: array<string, mixed>}
+     */
+    public static function aplicarPontoOffline(
+        \PDO $pdo,
+        array $usuario,
+        string $data,
+        string $campo,
+        string $hora
+    ): array {
+        $hora = Jornada::horaCurta(trim($hora));
+
         if (!Jornada::dataValida($data) || !array_key_exists($campo, Jornada::CAMPOS_BATIDA)) {
-            $responder(422, ['ok' => false, 'erro' => 'Ponto offline com data ou batida inválida.']);
-            return;
+            return ['status_http' => 422, 'corpo' => ['ok' => false, 'erro' => 'Ponto offline com data ou batida inválida.']];
         }
 
         if (Jornada::paraMinutos($hora) === null) {
-            $responder(422, ['ok' => false, 'erro' => 'Horário inválido no ponto offline.']);
-            return;
+            return ['status_http' => 422, 'corpo' => ['ok' => false, 'erro' => 'Horário inválido no ponto offline.']];
         }
 
-        $existente = $this->registros()->buscarDoDia($usuarioId, $data) ?: Jornada::REGISTRO_VAZIO;
+        $usuarioId = (int) ($usuario['id'] ?? 0);
+        $repoRegistros = new RegistrosPonto($pdo);
+        $resolvedor = (new ConfiguracoesJornada($pdo))->resolvedorParaUsuario($usuario);
+        $diaEscala = $resolvedor->resolverDia($data);
+
+        $regDia = $repoRegistros->buscarDoDia($usuarioId, $data);
+        $existente = $regDia ?: Jornada::REGISTRO_VAZIO;
+
+        $diaSemBatidas = ($existente['tipo'] ?? 'normal') === 'normal'
+            && empty($existente['entrada'])
+            && empty($existente['saida_intervalo'])
+            && empty($existente['retorno_intervalo'])
+            && empty($existente['saida']);
+
+        // Batida pós-meia-noite vinda do modo offline em D sem batidas: vincula ao plantão noturno aberto em D-1.
+        if ($campo !== 'entrada' && $diaSemBatidas) {
+            $ontem = date('Y-m-d', strtotime($data . ' -1 day'));
+            $escalaOntem = $resolvedor->resolverDia($ontem);
+
+            if (!empty($escalaOntem['atravessa_meia_noite'])) {
+                $regOntem = $repoRegistros->buscarDoDia($usuarioId, $ontem);
+                $campoPermitidoOntem = ($escalaOntem['formato_marcacao'] ?? 'com_intervalo') !== 'sem_intervalo'
+                    || !in_array($campo, ['saida_intervalo', 'retorno_intervalo'], true);
+
+                if (
+                    $regOntem !== null
+                    && $campoPermitidoOntem
+                    && ($regOntem['tipo'] ?? 'normal') === 'normal'
+                    && !empty($regOntem['entrada'])
+                    && empty($regOntem['saida'])
+                    && empty($regOntem[$campo])
+                ) {
+                    $candidatoOntem = [
+                        'tipo' => 'normal',
+                        'entrada' => Jornada::horaCurta($regOntem['entrada'] ?? null) ?: null,
+                        'saida_intervalo' => Jornada::horaCurta($regOntem['saida_intervalo'] ?? null) ?: null,
+                        'retorno_intervalo' => Jornada::horaCurta($regOntem['retorno_intervalo'] ?? null) ?: null,
+                        'saida' => Jornada::horaCurta($regOntem['saida'] ?? null) ?: null,
+                        'foto_entrada' => $regOntem['foto_entrada'] ?? null,
+                        'foto_saida_intervalo' => $regOntem['foto_saida_intervalo'] ?? null,
+                        'foto_retorno_intervalo' => $regOntem['foto_retorno_intervalo'] ?? null,
+                        'foto_saida' => $regOntem['foto_saida'] ?? null,
+                        'observacao' => $regOntem['observacao'] ?? null,
+                    ];
+                    $candidatoOntem[$campo] = $hora;
+
+                    if (ApuradorJornada::validarBatidasComEscala($candidatoOntem, true) === null) {
+                        $data = $ontem;
+                        $diaEscala = $escalaOntem;
+                        $existente = $regOntem;
+                    }
+                }
+            }
+        }
 
         if (($existente['tipo'] ?? 'normal') !== 'normal') {
-            $responder(409, [
-                'ok' => false,
-                'conflito' => true,
-                'erro' => 'O dia está marcado como ocorrência.',
-            ]);
-            return;
+            return [
+                'status_http' => 409,
+                'corpo' => [
+                    'ok' => false,
+                    'conflito' => true,
+                    'erro' => 'O dia está marcado como ocorrência.',
+                ],
+            ];
         }
 
         if (!empty($existente[$campo])) {
             $horaExistente = Jornada::horaCurta((string) $existente[$campo]);
 
             if ($horaExistente === $hora) {
-                $responder(200, [
-                    'ok' => true,
-                    'status' => 'ja_aplicado',
-                    'campo' => $campo,
-                    'hora' => $hora,
-                ]);
-                return;
+                return [
+                    'status_http' => 200,
+                    'corpo' => [
+                        'ok' => true,
+                        'status' => 'ja_aplicado',
+                        'data' => $data,
+                        'campo' => $campo,
+                        'hora' => $hora,
+                    ],
+                ];
             }
 
-            $responder(409, [
-                'ok' => false,
-                'conflito' => true,
-                'erro' => Jornada::CAMPOS_BATIDA[$campo] . " já registrada às {$horaExistente}.",
-                'campo' => $campo,
-                'hora_existente' => $horaExistente,
-            ]);
-            return;
+            return [
+                'status_http' => 409,
+                'corpo' => [
+                    'ok' => false,
+                    'conflito' => true,
+                    'erro' => Jornada::CAMPOS_BATIDA[$campo] . " já registrada às {$horaExistente}.",
+                    'campo' => $campo,
+                    'hora_existente' => $horaExistente,
+                ],
+            ];
+        }
+
+        if (($diaEscala['formato_marcacao'] ?? 'com_intervalo') === 'sem_intervalo' && in_array($campo, ['saida_intervalo', 'retorno_intervalo'], true)) {
+            return [
+                'status_http' => 422,
+                'corpo' => ['ok' => false, 'erro' => 'A jornada configurada para esta data é de turno único (sem intervalo).'],
+            ];
         }
 
         $candidato = [
@@ -361,20 +499,23 @@ class RegistrarController extends Controller
         ];
         $candidato[$campo] = $hora;
 
-        $erro = Jornada::validarBatidas($candidato);
+        $erro = ApuradorJornada::validarBatidasComEscala($candidato, !empty($diaEscala['atravessa_meia_noite']));
         if ($erro !== null) {
-            $responder(422, ['ok' => false, 'erro' => $erro]);
-            return;
+            return ['status_http' => 422, 'corpo' => ['ok' => false, 'erro' => $erro]];
         }
 
-        $this->registros()->salvarDia($usuarioId, $data, $candidato);
+        $repoRegistros->salvarDia($usuarioId, $data, $candidato);
 
-        $responder(200, [
-            'ok' => true,
-            'status' => 'aplicado',
-            'campo' => $campo,
-            'hora' => $hora,
-        ]);
+        return [
+            'status_http' => 200,
+            'corpo' => [
+                'ok' => true,
+                'status' => 'aplicado',
+                'data' => $data,
+                'campo' => $campo,
+                'hora' => $hora,
+            ],
+        ];
     }
 
     public function removerFoto(): void

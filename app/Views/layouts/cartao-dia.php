@@ -12,6 +12,13 @@ use App\Apresentacao\Ponto;
 
 $ts = strtotime((string) $item['data']);
 $diaSem = Jornada::DIAS_SEMANA[(int) date('w', $ts)];
+$camposCartao = is_array($item['campos_exibidos'] ?? null)
+    ? $item['campos_exibidos']
+    : array_keys(Ponto::CAMPOS_BATIDA_CURTOS);
+$incompleto = ($item['situacao_marcacao'] ?? '') === 'incompleta';
+$rotuloSaldo = $item['saldo_minutos'] === null
+    ? ($incompleto ? 'Incompleto' : 'Aberto')
+    : Jornada::formatarMinutos((int) $item['saldo_minutos'], true);
 ?>
 <article class="rounded-xl border bg-surface shadow-2xs <?= $ehHoje ? 'border-accent/30' : 'border-line' ?>">
     <div class="px-4 py-3.5">
@@ -34,8 +41,10 @@ $diaSem = Jornada::DIAS_SEMANA[(int) date('w', $ts)];
             </span>
         </header>
 
-        <dl class="mt-3 grid grid-cols-4 divide-x divide-line overflow-hidden rounded-lg border border-line bg-surface-muted">
-            <?php foreach (Ponto::CAMPOS_BATIDA_CURTOS as $campo => $rotuloCurto): ?>
+        <dl class="mt-3 grid <?= count($camposCartao) === 2 ? 'grid-cols-2' : 'grid-cols-4' ?> divide-x divide-line overflow-hidden rounded-lg border border-line bg-surface-muted">
+            <?php foreach ($camposCartao as $campo):
+                $rotuloCurto = Ponto::CAMPOS_BATIDA_CURTOS[$campo] ?? $campo;
+            ?>
                 <div class="min-w-0 px-2.5 py-2">
                     <dt class="truncate text-xs font-medium text-muted"><?= $rotuloCurto ?></dt>
                     <dd class="mt-0.5 font-mono text-sm font-semibold text-ink tabular-nums">
@@ -54,11 +63,18 @@ $diaSem = Jornada::DIAS_SEMANA[(int) date('w', $ts)];
         <footer class="mt-3 flex flex-wrap items-center gap-2 <?= $mostrarAcoes ? 'justify-between' : '' ?>">
             <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs text-muted">
-                    Trabalhado
-                    <strong class="ml-1 font-mono text-xs font-semibold text-ink tabular-nums"><?= Jornada::formatarMinutos($item['minutos_trabalhados']) ?></strong>
+                    <?= $incompleto && !empty($item['minutos_permanencia']) ? 'Permanência' : 'Trabalhado' ?>
+                    <strong class="ml-1 font-mono text-xs font-semibold text-ink tabular-nums">
+                        <?= Jornada::formatarMinutos((int) ($incompleto && !empty($item['minutos_permanencia']) ? $item['minutos_permanencia'] : $item['minutos_trabalhados'])) ?>
+                    </strong>
                 </span>
+                <?php if (!empty($item['minutos_intervalo'])): ?>
+                    <span class="text-xs text-muted">
+                        Int. <strong class="font-mono font-semibold text-ink tabular-nums"><?= Jornada::formatarMinutos((int) $item['minutos_intervalo']) ?></strong>
+                    </span>
+                <?php endif; ?>
                 <span class="inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-semibold tabular-nums <?= $item['classe_saldo'] ?>">
-                    <?= $item['saldo_minutos'] === null ? 'Aberto' : Jornada::formatarMinutos($item['saldo_minutos'], true) ?>
+                    <?= $rotuloSaldo ?>
                 </span>
             </div>
 

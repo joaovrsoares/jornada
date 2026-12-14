@@ -3,8 +3,10 @@
 
     use App\Core\Auth;
     use App\Core\Csrf;
-use App\Services\Tema;
-use App\Apresentacao\Ponto;
+    use App\Core\Database;
+    use App\Repositorios\ConfiguracoesJornada;
+    use App\Services\Tema;
+    use App\Apresentacao\Ponto;
 
     /** @var string $conteudo */
     /** @var string|null $titulo */
@@ -23,6 +25,19 @@ use App\Apresentacao\Ponto;
         || ($emIa && !$emRegistrar);
     $emConfig = str_starts_with($rotaAtual, '/configuracoes');
     $tema = Tema::normalizar($usuarioAtual['tema'] ?? null);
+    $formatoHojeLayout = 'com_intervalo';
+    if (is_array($usuarioAtual) && !empty($usuarioAtual['id'])) {
+        try {
+            $diaLayout = (new ConfiguracoesJornada(Database::connection()))
+                ->resolvedorParaUsuario($usuarioAtual)
+                ->resolverDia(date('Y-m-d'));
+            $formatoHojeLayout = (string) ($diaLayout['formato_marcacao'] ?? 'com_intervalo');
+        } catch (\Throwable) {
+            $formatoHojeLayout = ((int) ($usuarioAtual['carga_diaria_minutos'] ?? 480) <= 360)
+                ? 'sem_intervalo'
+                : 'com_intervalo';
+        }
+    }
 
     // Preserva o mês em exibição ao alternar entre as áreas do mês.
     $mesNav = $mes ?? $mesAtual ?? null;
@@ -54,7 +69,7 @@ use App\Apresentacao\Ponto;
     <link rel="stylesheet" href="/assets/css/app.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/app.css') ?>">
 </head>
 
-<body data-usuario-id="<?= (int) ($usuarioAtual['id'] ?? 0) ?>" data-usuario-nome="<?= htmlspecialchars($primeiroNome) ?>" class="flex min-h-dvh flex-col bg-canvas pb-[calc(5rem+env(safe-area-inset-bottom))] font-sans text-base leading-normal text-ink antialiased selection:bg-accent-soft selection:text-accent md:pb-0 print:bg-surface print:pb-0">
+<body data-usuario-id="<?= (int) ($usuarioAtual['id'] ?? 0) ?>" data-usuario-nome="<?= htmlspecialchars($primeiroNome) ?>" data-formato-marcacao="<?= htmlspecialchars($formatoHojeLayout) ?>" class="flex min-h-dvh flex-col bg-canvas pb-[calc(5rem+env(safe-area-inset-bottom))] font-sans text-base leading-normal text-ink antialiased selection:bg-accent-soft selection:text-accent md:pb-0 print:bg-surface print:pb-0">
     <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-lg">
         Pular para o conteúdo
     </a>
@@ -333,5 +348,6 @@ use App\Apresentacao\Ponto;
     <script src="/assets/js/ia-comprovante.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/ia-comprovante.js') ?>"></script>
     <script src="/assets/js/acessibilidade.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/acessibilidade.js') ?>"></script>
     <script src="/assets/js/fila-ponto.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/fila-ponto.js') ?>"></script>
+    <script src="/assets/js/jornada-config.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/jornada-config.js') ?>"></script>
 </body>
 </html>

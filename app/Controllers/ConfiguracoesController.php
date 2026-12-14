@@ -7,9 +7,14 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
+use App\Dominio\ConfiguracaoJornada;
+use App\Dominio\EscalaTrabalho;
+use App\Dominio\Jornada;
+use App\Dominio\LegislacaoTrabalhista;
+use App\Dominio\ResolvedorConfiguracaoJornada;
+use App\Repositorios\ConfiguracoesJornada;
 use App\Services\CategoriasAjustes;
 use App\Services\Tema;
-use App\Dominio\Jornada;
 
 class ConfiguracoesController extends Controller
 {
@@ -41,29 +46,16 @@ class ConfiguracoesController extends Controller
     public function index(): void
     {
         $usuario = self::obterUsuario();
-        $minutos = $usuario['carga_diaria_minutos'];
-
         $categoria = CategoriasAjustes::normalizar($_GET['categoria'] ?? null);
+        $editarId = isset($_GET['editar']) ? (int) $_GET['editar'] : null;
 
-        $this->view('configuracoes/index', [
-            'titulo' => 'Ajustes',
-            'categoria' => $categoria,
-            'nome' => $usuario['nome'],
-            'sobrenome' => $usuario['sobrenome'],
-            'nomeCompleto' => $usuario['nome_completo'],
-            'email' => $usuario['email'],
-            'cargaHoraria' => Jornada::formatarHora($minutos),
-            'tolerancia' => $usuario['tolerancia_minutos'],
-            'tema' => $usuario['tema'],
-        ]);
+        $this->renderizarAjustes($usuario, $categoria, $editarId);
     }
 
     public function salvar(): void
     {
         $nome = trim((string) ($_POST['nome'] ?? ''));
         $sobrenome = trim((string) ($_POST['sobrenome'] ?? ''));
-        $minutosTotais = max(1, Jornada::paraMinutos($_POST['carga_horaria'] ?? null) ?? 480);
-        $tolerancia = max(0, min(60, (int) ($_POST['tolerancia_minutos'] ?? 10)));
         $usuarioId = Auth::id();
 
         if ($usuarioId === null) {
@@ -83,18 +75,182 @@ class ConfiguracoesController extends Controller
 
         $stmt = Database::connection()->prepare(
             'UPDATE usuarios
-             SET nome = :nome, sobrenome = :sobrenome, carga_diaria_minutos = :minutos, tolerancia_minutos = :tolerancia
+             SET nome = :nome, sobrenome = :sobrenome
              WHERE id = :id'
         );
         $stmt->execute([
             'nome' => $nome,
             'sobrenome' => $sobrenome,
-            'minutos' => $minutosTotais,
-            'tolerancia' => $tolerancia,
             'id' => $usuarioId,
         ]);
 
         $this->redirecionarCategoria(CategoriasAjustes::PERFIL, ['salvo' => true]);
+    }
+
+    public function salvarJornada(): void
+    {
+        $usuario = self::obterUsuario();
+        $usuarioId = (int) $usuario['id'];
+
+        if ($usuarioId <= 0) {
+            $this->redirect('/login');
+            return;
+        }
+
+        $hoje = date('Y-m-d');
+        $acaoForm = (string) ($_POST['acao_form'] ?? 'salvar');
+        $configId = isset($_POST['configuracao_id']) && (int) $_POST['configuracao_id'] > 0
+            ? (int) $_POST['configuracao_id']
+            : null;
+        $motivo = trim((string) ($_POST['motivo_alteracao'] ?? ''));
+
+        $resultado = ConfiguracaoJornada::normalizarFormulario($_POST);
+        $repo = new ConfiguracoesJornada(Database::connection());
+
+        if ($resultado['erros'] !== [] || $resultado['config'] === null) {
+            $this->renderizarAjustes(
+                $usuario,
+                CategoriasAjustes::JORNADA,
+                $configId,
+                $_POST,
+                $resultado['erros'],
+                null,
+                null,
+                422
+            );
+            return;
+        }
+
+        $config = $resultado['config'];
+
+        if ($acaoForm === 'simular') {
+            $ativas = $repo->listarAtivas($usuarioId);
+            $validacaoConflito = ResolvedorConfiguracaoJornada::validarConflitosVigencia($ativas, $config, $configId);
+            $simulacao = [
+                'config' => $config,
+                'periodo' => EscalaTrabalho::simularPeriodo($config, (string) $config['vigencia_inicio'], 14),
+                'alertas_legais' => LegislacaoTrabalhista::avaliarConformidade($config),
+                'conflito' => $validacaoConflito,
+            ];
+
+            $this->renderizarAjustes(
+                $usuario,
+                CategoriasAjustes::JORNADA,
+                $configId,
+                $_POST,
+                [],
+                $simulacao
+            );
+            return;
+        }
+
+        if ($configId !== null) {
+            $resp = $repo->atualizarExistente($usuarioId, $configId, $config, $hoje, $motivo);
+            if (!$resp['ok']) {
+                $this->renderizarAjustes(
+                    $usuario,
+                    CategoriasAjustes::JORNADA,
+                    $configId,
+                    $_POST,
+                    [$resp['erro'] ?? 'Não foi possível atualizar a configuração.'],
+                    null,
+                    null,
+                    422
+                );
+                return;
+            }
+
+            $this->redirecionarCategoria(CategoriasAjustes::JORNADA, [
+                'jornada_sucesso' => 'Configuração atualizada e registrada na auditoria.',
+            ]);
+            return;
+        }
+
+        $resp = $repo->criarOuAgendar($usuarioId, $config, $hoje, $motivo);
+        if (!$resp['ok']) {
+            $this->renderizarAjustes(
+                $usuario,
+                CategoriasAjustes::JORNADA,
+                null,
+                $_POST,
+                [$resp['erro'] ?? 'Não foi possível salvar a configuração.'],
+                null,
+                null,
+                422
+            );
+            return;
+        }
+
+        $inicioBr = date('d/m/Y', strtotime((string) $config['vigencia_inicio']));
+        $mensagem = (string) $config['vigencia_inicio'] > $hoje
+            ? "Mudança de jornada agendada para iniciar em {$inicioBr}."
+            : "Nova configuração de jornada salva (vigência a partir de {$inicioBr}).";
+
+        if (!empty($resp['encerrou_anterior']['novo_vigencia_fim'])) {
+            $fimAnteriorBr = date('d/m/Y', strtotime((string) $resp['encerrou_anterior']['novo_vigencia_fim']));
+            $mensagem .= " A configuração anterior foi encerrada automaticamente em {$fimAnteriorBr}.";
+        }
+
+        $this->redirecionarCategoria(CategoriasAjustes::JORNADA, [
+            'jornada_sucesso' => $mensagem,
+        ]);
+    }
+
+    public function encerrarJornada(): void
+    {
+        $usuarioId = Auth::id();
+        if ($usuarioId === null) {
+            $this->redirect('/login');
+            return;
+        }
+
+        $id = (int) ($_POST['configuracao_id'] ?? 0);
+        $dataFim = trim((string) ($_POST['vigencia_fim'] ?? ''));
+        $motivo = trim((string) ($_POST['motivo_alteracao'] ?? ''));
+
+        if ($id <= 0) {
+            $this->redirecionarCategoria(CategoriasAjustes::JORNADA, ['erro' => 'Configuração não identificada.']);
+            return;
+        }
+
+        $repo = new ConfiguracoesJornada(Database::connection());
+        $resp = $repo->encerrarVigencia($usuarioId, $id, $dataFim, date('Y-m-d'), $motivo);
+
+        if (!$resp['ok']) {
+            $this->redirecionarCategoria(CategoriasAjustes::JORNADA, ['erro' => $resp['erro'] ?? 'Não foi possível encerrar a vigência.']);
+            return;
+        }
+
+        $this->redirecionarCategoria(CategoriasAjustes::JORNADA, [
+            'jornada_sucesso' => 'Término da vigência atualizado para ' . date('d/m/Y', strtotime($dataFim)) . '.',
+        ]);
+    }
+
+    public function cancelarJornadaFutura(): void
+    {
+        $usuarioId = Auth::id();
+        if ($usuarioId === null) {
+            $this->redirect('/login');
+            return;
+        }
+
+        $id = (int) ($_POST['configuracao_id'] ?? 0);
+        if ($id <= 0) {
+            $this->redirecionarCategoria(CategoriasAjustes::JORNADA, ['erro' => 'Agendamento não identificado.']);
+            return;
+        }
+
+        $repo = new ConfiguracoesJornada(Database::connection());
+        $resp = $repo->cancelarAgendamentoFuturo($usuarioId, $id, date('Y-m-d'));
+
+        if (!$resp['ok']) {
+            $this->redirecionarCategoria(CategoriasAjustes::JORNADA, ['erro' => $resp['erro'] ?? 'Não foi possível cancelar o agendamento.']);
+            return;
+        }
+
+        $this->redirecionarCategoria(CategoriasAjustes::JORNADA, [
+            'jornada_sucesso' => 'Agendamento futuro cancelado e preservado no histórico de auditoria.',
+        ]);
     }
 
     public function alterarTema(): void
@@ -170,5 +326,83 @@ class ConfiguracoesController extends Controller
         session_regenerate_id(true);
 
         $this->redirecionarCategoria(CategoriasAjustes::SEGURANCA, ['senha_alterada' => true]);
+    }
+
+    /**
+     * @param array<string, mixed> $usuario
+     * @param array<string, mixed>|null $postAnterior
+     * @param array<int, string> $errosJornada
+     * @param array<string, mixed>|null $simulacao
+     */
+    private function renderizarAjustes(
+        array $usuario,
+        ?string $categoria,
+        ?int $editarId = null,
+        ?array $postAnterior = null,
+        array $errosJornada = [],
+        ?array $simulacao = null,
+        ?string $erroGeral = null,
+        int $statusHttp = 200
+    ): void {
+        $hoje = date('Y-m-d');
+        $repo = new ConfiguracoesJornada(Database::connection());
+        $resolvedor = $repo->resolvedorParaUsuario($usuario);
+        $configVigente = $resolvedor->vigenteEm($hoje);
+        $proximaAgendada = $resolvedor->proximaAgendada($hoje);
+        $todasConfiguracoes = $repo->listarTodas((int) $usuario['id']);
+        $historicoJornada = $repo->listarHistorico((int) $usuario['id'], 25);
+
+        $configEditando = null;
+        if ($editarId !== null && $editarId > 0) {
+            $encontrada = $repo->buscarPorId((int) $usuario['id'], $editarId);
+            if ($encontrada !== null && ($encontrada['status'] ?? 'ativa') === 'ativa') {
+                $configEditando = $encontrada;
+            }
+        }
+
+        $alertasLegaisVigente = LegislacaoTrabalhista::avaliarConformidade($configVigente);
+        $marcoLegalHoje = LegislacaoTrabalhista::marcoParaData($hoje);
+
+        if ($statusHttp !== 200) {
+            http_response_code($statusHttp);
+        }
+
+        $dadosView = [
+            'titulo' => 'Ajustes',
+            'categoria' => $categoria,
+            'hoje' => $hoje,
+            'nome' => $usuario['nome'],
+            'sobrenome' => $usuario['sobrenome'],
+            'nomeCompleto' => $usuario['nome_completo'],
+            'email' => $usuario['email'],
+            'cargaHoraria' => Jornada::formatarHora((int) $configVigente['carga_diaria_padrao_minutos']),
+            'tolerancia' => (int) $configVigente['tolerancia_minutos'],
+            'tema' => $usuario['tema'],
+            'configVigente' => $configVigente,
+            'proximaAgendada' => $proximaAgendada,
+            'todasConfiguracoes' => $todasConfiguracoes,
+            'configEditando' => $configEditando,
+            'historicoJornada' => $historicoJornada,
+            'alertasLegaisVigente' => $alertasLegaisVigente,
+            'marcoLegalHoje' => $marcoLegalHoje,
+            'postAnterior' => $postAnterior,
+            'errosJornada' => $errosJornada,
+            'simulacaoJornada' => $simulacao,
+            'ativasParaJs' => array_map(
+                static fn(array $c): array => [
+                    'id' => $c['id'],
+                    'nome' => $c['nome_configuracao'] ?? ConfiguracaoJornada::descreverResumo($c),
+                    'inicio' => $c['vigencia_inicio'],
+                    'fim' => $c['vigencia_fim'],
+                ],
+                $resolvedor->listarAtivas()
+            ),
+        ];
+
+        if ($erroGeral !== null) {
+            $dadosView['erro'] = $erroGeral;
+        }
+
+        $this->view('configuracoes/index', $dadosView);
     }
 }

@@ -38,3 +38,6 @@ jobs:
 
       - name: Testes de domínio
         run: php tests/dominio/run.php
+
+      - name: Testes de configuração e escalas de jornada
+        run: php tests/jornada_config/run.php

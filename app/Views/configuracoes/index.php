@@ -16,6 +16,23 @@ $categorias = CategoriasAjustes::todas();
         </p>
     <?php endif; ?>
 
+    <?php if (!empty($errosJornada) && is_array($errosJornada)): ?>
+        <div role="alert" class="rounded-xl border border-danger-line border-l-4 border-l-danger bg-danger-soft px-4 py-3.5 text-sm text-danger-ink shadow-2xs">
+            <strong class="block font-semibold">Revise a configuração de jornada:</strong>
+            <ul class="mt-1 list-inside list-disc space-y-0.5 text-xs">
+                <?php foreach ($errosJornada as $msgErro): ?>
+                    <li><?= htmlspecialchars((string) $msgErro) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
+
+    <?php if (!empty($jornada_sucesso)): ?>
+        <p role="status" class="rounded-xl border border-success-line border-l-4 border-l-success bg-success-soft px-4 py-3.5 text-sm font-medium text-success-ink shadow-2xs">
+            <?= htmlspecialchars((string) $jornada_sucesso) ?>
+        </p>
+    <?php endif; ?>
+
     <?php if (!empty($senha_alterada)): ?>
         <p role="status" class="rounded-xl border border-success-line border-l-4 border-l-success bg-success-soft px-4 py-3.5 text-sm font-medium text-success-ink shadow-2xs">
             Senha alterada com sucesso.

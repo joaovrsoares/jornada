@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Ia;
 
 use App\Dominio\Jornada;
+use App\Dominio\ResolvedorConfiguracaoJornada;
+use App\Repositorios\ConfiguracoesJornada;
 use App\Repositorios\HistoricoPonto;
 use App\Services\ComprovanteStorage;
 use PDO;
@@ -20,8 +22,11 @@ final class ImportadorFolha
      * @param array<int, array<string, mixed>> $dias
      * @return array{incluidos: int, atualizados: int, ignorados: int, fotos_removidas: int, folgas_fim_semana_removidas: int}
      */
-    public function importar(int $usuarioId, array $dias): array
-    {
+    public function importar(
+        int $usuarioId,
+        array $dias,
+        ?ResolvedorConfiguracaoJornada $resolvedor = null
+    ): array {
         $resultado = [
             'incluidos' => 0,
             'atualizados' => 0,
@@ -34,11 +39,15 @@ final class ImportadorFolha
         $storage = new ComprovanteStorage();
         $historico = new HistoricoPonto($this->pdo);
 
+        if ($resolvedor === null) {
+            $resolvedor = (new ConfiguracoesJornada($this->pdo))->resolvedorParaUsuario(['id' => $usuarioId]);
+        }
+
         $this->pdo->beginTransaction();
 
         try {
-            // Folgas antigas de sábado/domingo são redundantes: o calendário já
-            // trata o fim de semana como não útil. Remove apenas registros vazios.
+            // Folgas antigas vazias em dias que JÁ são descanso na escala vigente são redundantes.
+            // Nunca remove folgas lançadas em sábados/domingos que são dias escalados (ex.: 6x1 ou 12x36).
             $mes = NormalizadorFolha::mesDosDias($dias);
 
             if ($mes !== null) {
@@ -52,8 +61,7 @@ final class ImportadorFolha
                        AND foto_entrada IS NULL
                        AND foto_saida_intervalo IS NULL
                        AND foto_retorno_intervalo IS NULL
-                       AND foto_saida IS NULL
-                       AND DAYOFWEEK(data) IN (1, 7)";
+                       AND foto_saida IS NULL";
 
                 $stmtSelecionadas = $this->pdo->prepare(
                     "SELECT * FROM registros_ponto WHERE {$condicaoFolgas} FOR UPDATE"
@@ -62,27 +70,35 @@ final class ImportadorFolha
                     'usuario_id' => $usuarioId,
                     'mes' => $mes . '-%',
                 ]);
-                $folgasRemovidas = $stmtSelecionadas->fetchAll();
+                $candidatasFolga = $stmtSelecionadas->fetchAll();
 
-                $stmtFolgas = $this->pdo->prepare(
-                    "DELETE FROM registros_ponto WHERE {$condicaoFolgas}"
+                $stmtRemoverPorId = $this->pdo->prepare(
+                    'DELETE FROM registros_ponto WHERE id = :id AND usuario_id = :usuario_id'
                 );
-                $stmtFolgas->execute([
-                    'usuario_id' => $usuarioId,
-                    'mes' => $mes . '-%',
-                ]);
-                $resultado['folgas_fim_semana_removidas'] = $stmtFolgas->rowCount();
 
-                foreach ($folgasRemovidas as $folga) {
-                    $historico->registrar(
-                        $usuarioId,
-                        (int) $folga['id'],
-                        (string) $folga['data'],
-                        'ia',
-                        'excluido',
-                        HistoricoPonto::snapshot($folga),
-                        null
-                    );
+                foreach ($candidatasFolga as $folga) {
+                    $dataFolga = (string) $folga['data'];
+                    $diaEscalaFolga = $resolvedor->resolverDia($dataFolga);
+                    if (!empty($diaEscalaFolga['trabalha_escala'])) {
+                        continue;
+                    }
+
+                    $stmtRemoverPorId->execute([
+                        'id' => (int) $folga['id'],
+                        'usuario_id' => $usuarioId,
+                    ]);
+                    if ($stmtRemoverPorId->rowCount() > 0) {
+                        $resultado['folgas_fim_semana_removidas']++;
+                        $historico->registrar(
+                            $usuarioId,
+                            (int) $folga['id'],
+                            $dataFolga,
+                            'ia',
+                            'excluido',
+                            HistoricoPonto::snapshot($folga),
+                            null
+                        );
+                    }
                 }
             }
 
@@ -111,10 +127,11 @@ final class ImportadorFolha
                     $tipo = 'normal';
                 }
 
-                $fimDeSemanaIgnorado = Jornada::ehFimDeSemana($data)
+                $diaEscala = $resolvedor->resolverDia($data);
+                $descansoIgnorado = empty($diaEscala['trabalha_escala'])
                     && !in_array($tipo, ['feriado', 'atestado', 'ferias'], true);
 
-                if ($semHorarios && ($fimDeSemanaIgnorado || $tipo === 'normal')) {
+                if ($semHorarios && ($descansoIgnorado || $tipo === 'normal')) {
                     $resultado['ignorados']++;
                     continue;
                 }

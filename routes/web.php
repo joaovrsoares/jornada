@@ -51,5 +51,8 @@ $router->post('/ia/descartar', [IaImportacaoController::class, 'descartar']);
 
 $router->get('/configuracoes', [ConfiguracoesController::class, 'index']);
 $router->post('/configuracoes', [ConfiguracoesController::class, 'salvar']);
+$router->post('/configuracoes/jornada', [ConfiguracoesController::class, 'salvarJornada']);
+$router->post('/configuracoes/jornada/encerrar', [ConfiguracoesController::class, 'encerrarJornada']);
+$router->post('/configuracoes/jornada/cancelar', [ConfiguracoesController::class, 'cancelarJornadaFutura']);
 $router->post('/configuracoes/tema', [ConfiguracoesController::class, 'alterarTema']);
 $router->post('/configuracoes/senha', [ConfiguracoesController::class, 'alterarSenha']);

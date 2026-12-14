@@ -8,7 +8,10 @@ use App\Apresentacao\Ponto;
 $tsHoje = strtotime($hoje);
 $diaSemanaHojeNum = (int) date('w', $tsHoje);
 $diaSemanaHoje = Jornada::DIAS_SEMANA_COMPLETOS[$diaSemanaHojeNum];
-$ehDiaUtil = $diaSemanaHojeNum >= 1 && $diaSemanaHojeNum <= 5;
+$diaEscalaHoje = $diaEscalaHoje ?? ['trabalha_previsto' => ($diaSemanaHojeNum >= 1 && $diaSemanaHojeNum <= 5), 'rotulo_dia' => 'Dia de trabalho'];
+$camposHoje = $camposHoje ?? Jornada::CAMPOS_BATIDA;
+$ultimoDiaBlocoHoje = $ultimoDiaBlocoHoje ?? Jornada::ehUltimoDiaUtilDaSemana($hoje);
+$ehDiaUtil = !empty($diaEscalaHoje['trabalha_previsto']);
 $nomeMesRef = Jornada::formatarMesAno($mesAtual);
 $tipoHoje = (string) ($registroHoje['tipo'] ?? 'normal');
 $ehDiaNormal = $tipoHoje === 'normal';
@@ -69,19 +72,24 @@ if ($ehDiaNormal && $ehDiaUtil) {
             ? (string) $assistente['nota_intervalo']
             : null;
     } elseif (!empty($registroHoje['saida'])) {
-        $sugestaoTitulo = 'Dia concluído.';
+        $sugestaoTitulo = ($registroHoje['situacao_marcacao'] ?? '') === 'incompleta'
+            ? 'Dia com marcações de intervalo pendentes.'
+            : 'Dia concluído.';
 
-        if (Jornada::ehUltimoDiaUtilDaSemana($hoje)) {
-            $sugestaoTitulo .= ' Bom final de semana!';
+        if ($ultimoDiaBlocoHoje && ($registroHoje['situacao_marcacao'] ?? '') !== 'incompleta') {
+            $sugestaoTitulo .= ' Bom descanso!';
         }
 
-        if (isset($registroHoje['saldo_minutos'])) {
+        if (isset($registroHoje['saldo_minutos']) && $registroHoje['saldo_minutos'] !== null) {
             $sugestaoDetalhe = 'Saldo do dia: '
                 . Jornada::formatarMinutos((int) $registroHoje['saldo_minutos'], true);
         }
     } else {
         $sugestaoTitulo = 'Ainda sem batidas hoje.';
     }
+} elseif ($ehDiaNormal && !$ehDiaUtil) {
+    $sugestaoTitulo = (string) ($diaEscalaHoje['rotulo_dia'] ?? 'Descanso da escala') . '.';
+    $sugestaoDetalhe = 'Nenhuma carga prevista pela sua escala nesta data.';
 }
 $totalPendencias = count($pendencias['em_aberto']) + count($pendencias['sem_foto']) + count($pendencias['faltas']);
 
@@ -92,6 +100,7 @@ $estadosSemana = [
     'falta' => ['rotulo' => 'Sem lançamento', 'ponto' => 'bg-danger', 'texto' => 'text-danger-ink'],
     'sem_lancamento' => ['rotulo' => 'Sem batidas', 'ponto' => 'bg-warning', 'texto' => 'text-warning-ink'],
     'feriado' => ['rotulo' => 'Feriado', 'ponto' => 'bg-info', 'texto' => 'text-info-ink'],
+    'descanso' => ['rotulo' => 'Descanso', 'ponto' => 'bg-line-strong', 'texto' => 'text-faint'],
     'fora_conta' => ['rotulo' => 'Antes do Jornada', 'ponto' => 'bg-line-strong', 'texto' => 'text-faint'],
     'futuro' => ['rotulo' => 'Previsto', 'ponto' => 'bg-line-strong', 'texto' => 'text-faint'],
 ];
@@ -164,8 +173,8 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                 </div>
             </div>
 
-            <div class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <?php foreach (Jornada::CAMPOS_BATIDA as $campo => $rotulo):
+            <div class="mt-3 grid grid-cols-2 gap-2.5 <?= count($camposHoje) === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-4' ?>">
+                <?php foreach ($camposHoje as $campo => $rotulo):
                     $valor = Jornada::horaCurta($registroHoje[$campo] ?? null) ?: null;
                     $ehProxima = $ehDiaNormal && $proximaBatida === $campo;
                 ?>
@@ -219,7 +228,7 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
         <div class="space-y-3 lg:col-span-3">
             <header class="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-bold tracking-tight text-ink">Dias úteis da semana</h2>
+                    <h2 class="text-base font-bold tracking-tight text-ink">Resumo da semana</h2>
                     <small class="text-xs text-muted"><?= $semana['inicio'] ?> – <?= $semana['fim'] ?></small>
                 </div>
             </header>
@@ -269,9 +278,12 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                                     <?php endif; ?>
                                 </div>
 
-                                <?php if ($temBatidas): ?>
-                                    <div class="mt-2.5 grid grid-cols-4 divide-x divide-line overflow-hidden rounded-lg border border-line bg-surface-muted">
-                                        <?php foreach (Ponto::CAMPOS_BATIDA_CURTOS as $campo => $rotuloCurto):
+                                <?php if ($temBatidas):
+                                    $camposSemanaDia = $dia['campos_exibidos'] ?? array_keys(Ponto::CAMPOS_BATIDA_CURTOS);
+                                ?>
+                                    <div class="mt-2.5 grid <?= count($camposSemanaDia) === 2 ? 'grid-cols-2' : 'grid-cols-4' ?> divide-x divide-line overflow-hidden rounded-lg border border-line bg-surface-muted">
+                                        <?php foreach ($camposSemanaDia as $campo):
+                                            $rotuloCurto = Ponto::CAMPOS_BATIDA_CURTOS[$campo] ?? $campo;
                                             $hora = !empty($registro[$campo]) ? substr((string) $registro[$campo], 0, 5) : null;
                                         ?>
                                             <div class="min-w-0 px-2.5 py-1.5">
@@ -328,13 +340,16 @@ $linhaPendencia = static function (string $data, string $detalhe, string $url): 
                             </div>
                             <ul class="divide-y divide-line">
                                 <?php foreach ($pendencias['em_aberto'] as $item):
-                                    $detalhe = $item['proxima'] !== null
+                                    $detalhe = (string) ($item['detalhe'] ?? ($item['proxima'] !== null
                                         ? 'Próxima: ' . Jornada::CAMPOS_BATIDA[$item['proxima']]
-                                        : 'Sem batidas lançadas';
+                                        : 'Marcação incompleta'));
+                                    $urlPendencia = ($item['proxima'] !== null)
+                                        ? '/registrar?data=' . urlencode($item['data'])
+                                        : '/jornada/editar?data=' . urlencode($item['data']);
                                     echo $linhaPendencia(
                                         $item['data'],
                                         $detalhe,
-                                        '/registrar?data=' . urlencode($item['data'])
+                                        $urlPendencia
                                     );
                                 endforeach; ?>
                             </ul>

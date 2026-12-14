@@ -1,6 +1,6 @@
 # Roadmap
 
-Pendências, bugs conhecidos e próximos objetivos. Estado verificado em 2026-12-03.
+Pendências, bugs conhecidos e próximos objetivos. Estado verificado em 2026-12-13.
 
 > **Escopo de desenvolvimento**: o projeto está em desenvolvimento, não foi lançado e o único usuário é o próprio desenvolvedor na VPS de testes (código roda direto na `main`). Por isso não há runner de migrações, backup automatizado nem recuperação de senha nesta fase; migrações são aplicadas manualmente. Esses itens ficam para o roadmap de lançamento.
 
@@ -24,6 +24,7 @@ Pendências, bugs conhecidos e próximos objetivos. Estado verificado em 2026-12
 - Skills locais (`frontend-design`, `humanizer`) versionadas no repositório.
 - Jornada direta (entrada + saída) e de até 6h sem intervalo, com previsão de encerramento e próximo ponto ajustados; sugestão de etapa da IA pelo horário do comprovante e carga do usuário.
 - Calendário do Meu mês: folga, férias, atestado e feriado (manual ou automático) em cartão/linha compactos, sem horas trabalhadas nem batidas; feriado prevalece sobre fim de semana e é classificado por `Jornada::classificarDia`.
+- **Ciclo de 2026-12-13 (Configurações de jornada, escalas e vigências)**: tabelas `configuracoes_jornada` e `configuracoes_jornada_historico` (migração `20261213_configuracoes_jornada.sql` aplicada); escalas `5x2`, `4x3`, `6x1` (fixa/alternada), `12x36` e `personalizada`; virada de meia-noite; formato explícito de 2 ou 4 marcações (com intervalo pré-assinalado opcional) integrado ao Registrar, Painel, Meu mês, Relatório/CSV, PWA offline e pipeline de IA; catálogo temporal da legislação trabalhista (EC nº 141/2026, Decreto nº 13.173/2026 e CLT) com alertas informativos; tela progressiva em Ajustes com simulador de 14 dias e histórico auditável; suíte `tests/jornada_config/run.php` com 82 verificações integrada à CI.
 
 ## Pendências técnicas (verificadas)
 
@@ -52,4 +53,4 @@ Pendências, bugs conhecidos e próximos objetivos. Estado verificado em 2026-12
 
 ## Critérios de pronto (aplicados nas últimas entregas)
 
-- `docker exec jornada php tests/ia/run.php`, `tests/seguranca/run.php` e `tests/dominio/run.php` com 0 falhas; lint PHP limpo; CI verde; `git diff --check` limpo; serviço respondendo 200; CSS recompilado quando `resources/css/app.css` muda; service worker com nova `VERSAO` quando assets precacheados mudam.
+- `docker exec jornada php tests/ia/run.php`, `tests/seguranca/run.php`, `tests/dominio/run.php` e `tests/jornada_config/run.php` com 0 falhas; lint PHP limpo; CI verde; `git diff --check` limpo; serviço respondendo 200; CSS recompilado quando `resources/css/app.css` muda; service worker com nova `VERSAO` quando assets precacheados mudam.

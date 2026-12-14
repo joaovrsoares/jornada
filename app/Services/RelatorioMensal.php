@@ -4,28 +4,42 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Core\Database;
-use App\Dominio\Jornada;
 use App\Apresentacao\Ponto;
+use App\Core\Database;
+use App\Dominio\ConfiguracaoJornada;
+use App\Dominio\Jornada;
+use App\Dominio\ResolvedorConfiguracaoJornada;
+use App\Repositorios\ConfiguracoesJornada;
 
 final class RelatorioMensal
 {
     /**
-     * @return array{
-     *     mes: string,
-     *     registros: array<int, array<string, mixed>>,
-     *     totalTrabalhado: int,
-     *     horasExtras: int,
-     *     horasDebito: int,
-     *     saldoLiquido: int,
-     *     ocorrencias: array<string, int>
-     * }
+     * Carrega e apura os registros de um mês respeitando a configuração vigente
+     * em cada data (inclusive em meses com mudança de jornada no meio do período).
+     *
+     * @return array<string, mixed>
      */
-    public static function carregar(int $usuarioId, string $mes, int $cargaDiaria, int $tolerancia): array
-    {
+    public static function carregar(
+        int $usuarioId,
+        string $mes,
+        int $cargaDiariaLegada = 480,
+        int $toleranciaLegada = 10,
+        ?ResolvedorConfiguracaoJornada $resolvedor = null
+    ): array {
         $mes = Jornada::mesValido($mes) ? $mes : date('Y-m');
+        $hoje = date('Y-m-d');
+        $pdo = Database::connection();
 
-        $stmt = Database::connection()->prepare(
+        if ($resolvedor === null) {
+            $repo = new ConfiguracoesJornada($pdo);
+            $resolvedor = $repo->resolvedorParaUsuario([
+                'id' => $usuarioId,
+                'carga_diaria_minutos' => $cargaDiariaLegada,
+                'tolerancia_minutos' => $toleranciaLegada,
+            ]);
+        }
+
+        $stmt = $pdo->prepare(
             'SELECT * FROM registros_ponto
              WHERE usuario_id = :usuario_id AND data LIKE :mes
              ORDER BY data ASC'
@@ -36,10 +50,60 @@ final class RelatorioMensal
         ]);
         $registros = $stmt->fetchAll();
 
+        $porData = [];
+        foreach ($registros as $r) {
+            $porData[(string) $r['data']] = $r;
+        }
+
+        $primeiroDia = $mes . '-01';
+        $ultimoDiaNum = (int) date('t', strtotime($primeiroDia));
+        $ultimoDia = sprintf('%s-%02d', $mes, $ultimoDiaNum);
+
+        // Total previsto do mês inteiro segundo a vigência de cada data
+        $totalPrevistoMes = 0;
+        $diasPrevistosMes = 0;
+        $usaIntervaloNoMes = false;
+
+        for ($d = 1; $d <= $ultimoDiaNum; $d++) {
+            $iso = sprintf('%s-%02d', $mes, $d);
+            $diaEscala = $resolvedor->resolverDia($iso);
+            $reg = $porData[$iso] ?? null;
+
+            if (($diaEscala['formato_marcacao'] ?? 'com_intervalo') === 'com_intervalo') {
+                $usaIntervaloNoMes = true;
+            }
+
+            if ($reg !== null && (!empty($reg['saida_intervalo']) || !empty($reg['retorno_intervalo']))) {
+                $usaIntervaloNoMes = true;
+            }
+
+            $tipoDia = (string) ($reg['tipo'] ?? 'normal');
+            if ($reg !== null && in_array($tipoDia, Jornada::TIPOS_OCORRENCIA, true)) {
+                continue;
+            }
+
+            if ($tipoDia === 'falta') {
+                $meta = (int) ($diaEscala['carga_prevista_minutos'] ?: $diaEscala['carga_escala_minutos']);
+                if ($meta > 0) {
+                    $totalPrevistoMes += $meta;
+                    $diasPrevistosMes++;
+                }
+                continue;
+            }
+
+            if (!empty($diaEscala['trabalha_previsto'])) {
+                $totalPrevistoMes += (int) $diaEscala['carga_prevista_minutos'];
+                $diasPrevistosMes++;
+            }
+        }
+
         $totalTrabalhado = 0;
+        $totalIntervalo = 0;
+        $totalPermanencia = 0;
         $horasExtras = 0;
         $horasDebito = 0;
         $saldoLiquido = 0;
+        $diasIncompletos = 0;
         $ocorrencias = [
             'normal' => 0,
             'atestado' => 0,
@@ -50,8 +114,16 @@ final class RelatorioMensal
         ];
 
         foreach ($registros as &$registro) {
-            $registro = Ponto::enriquecerRegistro($registro, $cargaDiaria, $tolerancia);
-            $totalTrabalhado += (int) $registro['minutos_trabalhados'];
+            $diaEscala = $resolvedor->resolverDia((string) $registro['data']);
+            $registro = Ponto::enriquecerRegistro($registro, $diaEscala, 0, $hoje);
+
+            $totalTrabalhado += (int) ($registro['minutos_trabalhados'] ?? 0);
+            $totalIntervalo += (int) ($registro['minutos_intervalo'] ?? 0);
+            $totalPermanencia += (int) ($registro['minutos_permanencia'] ?? 0);
+
+            if (($registro['situacao_marcacao'] ?? '') === 'incompleta') {
+                $diasIncompletos++;
+            }
 
             $tipo = (string) ($registro['tipo'] ?? 'normal');
             if (isset($ocorrencias[$tipo])) {
@@ -71,14 +143,35 @@ final class RelatorioMensal
         }
         unset($registro);
 
+        $vigenciasDoMes = $resolvedor->vigenciasNoPeriodo($primeiroDia, $ultimoDia);
+        $resumosVigencias = array_map(
+            static function (array $v): array {
+                return [
+                    'inicio_br' => date('d/m/Y', strtotime((string) $v['efetivo_inicio'])),
+                    'fim_br' => date('d/m/Y', strtotime((string) $v['efetivo_fim'])),
+                    'resumo' => ConfiguracaoJornada::descreverResumo($v),
+                    'tolerancia' => (int) ($v['tolerancia_minutos'] ?? 10),
+                ];
+            },
+            $vigenciasDoMes
+        );
+
         return [
             'mes' => $mes,
             'registros' => $registros,
+            'totalPrevistoMes' => $totalPrevistoMes,
+            'diasPrevistosMes' => $diasPrevistosMes,
             'totalTrabalhado' => $totalTrabalhado,
+            'totalIntervalo' => $totalIntervalo,
+            'totalPermanencia' => $totalPermanencia,
             'horasExtras' => $horasExtras,
             'horasDebito' => $horasDebito,
+            'horasFaltantes' => abs($horasDebito),
             'saldoLiquido' => $saldoLiquido,
+            'diasIncompletos' => $diasIncompletos,
             'ocorrencias' => $ocorrencias,
+            'vigenciasDoMes' => $resumosVigencias,
+            'usaIntervaloNoMes' => $usaIntervaloNoMes,
         ];
     }
 }

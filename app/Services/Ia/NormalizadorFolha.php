@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Ia;
 
+use App\Dominio\ApuradorJornada;
 use App\Dominio\Jornada;
+use App\Dominio\ResolvedorConfiguracaoJornada;
 
 
 final class NormalizadorFolha
@@ -18,8 +20,11 @@ final class NormalizadorFolha
      *     mes: ?string
      * }
      */
-    public static function normalizar(array $diasBrutos, string $mesReferencia): array
-    {
+    public static function normalizar(
+        array $diasBrutos,
+        string $mesReferencia,
+        ?ResolvedorConfiguracaoJornada $resolvedor = null
+    ): array {
         $mesReferencia = Jornada::mesValido($mesReferencia) ? $mesReferencia : date('Y-m');
         $avisos = [];
         $erros = [];
@@ -95,12 +100,18 @@ final class NormalizadorFolha
                 $avisos[] = 'Dia ' . self::dataBr($data) . ' marcado como FALTA, mas possui marcações; tratado como dia normal.';
             }
 
-            // Sábados e domingos sem batidas são final de semana, não folga.
-            // Feriado e atestado continuam sendo ocorrências válidas no fim de semana.
+            $diaEscala = $resolvedor !== null ? $resolvedor->resolverDia($data) : null;
+            $ehDescansoSemTrabalho = $diaEscala !== null
+                ? empty($diaEscala['trabalha_escala'])
+                : \App\Dominio\Jornada::ehFimDeSemana($data);
+            $permiteVirada = $diaEscala !== null && !empty($diaEscala['atravessa_meia_noite']);
+
+            // Dias de descanso da escala (ou finais de semana no modo padrão) sem batidas
+            // são desconsiderados; feriado, atestado e férias continuam sendo ocorrências válidas.
             if (
                 !$temHorario
                 && $problemas === []
-                && \App\Dominio\Jornada::ehFimDeSemana($data)
+                && $ehDescansoSemTrabalho
                 && !in_array($linha['tipo'], ['feriado', 'atestado', 'ferias'], true)
             ) {
                 $ignorouFimDeSemana = true;
@@ -108,7 +119,7 @@ final class NormalizadorFolha
             }
 
             if ($temHorario) {
-                $erroSequencia = \App\Dominio\Jornada::validarBatidas($linha);
+                $erroSequencia = ApuradorJornada::validarBatidasComEscala($linha, $permiteVirada);
                 if ($erroSequencia !== null) {
                     $linha['problemas'][] = $erroSequencia;
                 }

@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
+use App\Repositorios\ConfiguracoesJornada;
 use App\Services\LimiteTentativasLogin;
 use PDOException;
 
@@ -212,6 +213,13 @@ class AuthController extends Controller
             $this->renderizarCadastro($nome, $sobrenome, $email, ['Não foi possível concluir o cadastro.'], $contaLegada, $vincularLegado);
             return;
         }
+
+        (new ConfiguracoesJornada($pdo))->garantirConfiguracaoInicial(
+            (int) $usuario['id'],
+            (int) ($usuario['carga_diaria_minutos'] ?? 480),
+            (int) ($usuario['tolerancia_minutos'] ?? 10),
+            (string) ($usuario['criado_em_data'] ?? date('Y-m-d'))
+        );
 
         Auth::login($usuario);
         $this->redirect('/');

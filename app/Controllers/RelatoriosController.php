@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
-use App\Services\RelatorioMensal;
+use App\Core\Database;
 use App\Dominio\Jornada;
+use App\Repositorios\ConfiguracoesJornada;
+use App\Services\RelatorioMensal;
 
 class RelatoriosController extends Controller
 {
@@ -22,11 +24,13 @@ class RelatoriosController extends Controller
     {
         $usuario = ConfiguracoesController::obterUsuario();
         $mesInput = (string) ($_GET['mes'] ?? date('Y-m'));
+        $resolvedor = (new ConfiguracoesJornada(Database::connection()))->resolvedorParaUsuario($usuario);
         $dados = RelatorioMensal::carregar(
             (int) $usuario['id'],
             $mesInput,
             (int) $usuario['carga_diaria_minutos'],
-            (int) $usuario['tolerancia_minutos']
+            (int) $usuario['tolerancia_minutos'],
+            $resolvedor
         );
         $mes = $dados['mes'];
 
@@ -44,6 +48,8 @@ class RelatoriosController extends Controller
             'Saida Intervalo',
             'Retorno Intervalo',
             'Saida',
+            'Previsto',
+            'Intervalo',
             'Total Trabalhado',
             'Saldo do Dia',
             'Comprovante',
@@ -51,9 +57,13 @@ class RelatoriosController extends Controller
         ]);
 
         foreach ($dados['registros'] as $registro) {
-            $saldoStr = $registro['saldo_minutos'] === null
-                ? 'Em andamento'
-                : Jornada::formatarMinutos((int) $registro['saldo_minutos'], true);
+            if ($registro['saldo_minutos'] === null) {
+                $saldoStr = ($registro['situacao_marcacao'] ?? '') === 'incompleta'
+                    ? 'Incompleto'
+                    : 'Em andamento';
+            } else {
+                $saldoStr = Jornada::formatarMinutos((int) $registro['saldo_minutos'], true);
+            }
             $comp = Jornada::statusComprovacao($registro);
 
             $linha([
@@ -63,6 +73,8 @@ class RelatoriosController extends Controller
                 Jornada::horaCurta($registro['saida_intervalo'] ?? null),
                 Jornada::horaCurta($registro['retorno_intervalo'] ?? null),
                 Jornada::horaCurta($registro['saida'] ?? null),
+                Jornada::formatarMinutos((int) ($registro['minutos_previstos'] ?? 0)),
+                Jornada::formatarMinutos((int) ($registro['minutos_intervalo'] ?? 0)),
                 Jornada::formatarMinutos((int) $registro['minutos_trabalhados']),
                 $saldoStr,
                 $comp['rotulo'],
@@ -78,6 +90,8 @@ class RelatoriosController extends Controller
             '',
             '',
             '',
+            Jornada::formatarMinutos((int) $dados['totalPrevistoMes']),
+            Jornada::formatarMinutos((int) $dados['totalIntervalo']),
             Jornada::formatarMinutos($dados['totalTrabalhado']),
             Jornada::formatarMinutos($dados['saldoLiquido'], true),
             '',

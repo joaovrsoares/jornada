@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Apresentacao;
 
+use App\Dominio\ApuradorJornada;
 use App\Dominio\Jornada;
 
 /**
@@ -53,14 +54,47 @@ final class Ponto
         'isento' => 'bg-zinc-800 text-zinc-400 ring-1 ring-inset ring-zinc-700',
     ];
 
-    public static function enriquecerRegistro(array $r, int $cargaDiariaMinutos, int $toleranciaMinutos): array
-    {
+    /**
+     * @param array<string, mixed> $r
+     * @param int|array<string, mixed> $cargaOuDiaEscala
+     * @return array<string, mixed>
+     */
+    public static function enriquecerRegistro(
+        array $r,
+        int|array $cargaOuDiaEscala,
+        int $toleranciaMinutos = 0,
+        ?string $hoje = null
+    ): array {
         $comp = Jornada::statusComprovacao($r);
         $tipo = (string) ($r['tipo'] ?? 'normal');
 
-        $r['minutos_trabalhados'] = Jornada::calcularMinutos($r);
-        $r['saldo_minutos'] = Jornada::calcularSaldoDia($r, $cargaDiariaMinutos, $toleranciaMinutos);
-        $r['classe_saldo'] = self::classeBadgeSaldo($r['saldo_minutos']);
+        if (is_array($cargaOuDiaEscala)) {
+            $apurado = ApuradorJornada::apurarDia($r, $cargaOuDiaEscala, $hoje);
+            $r['minutos_previstos'] = $apurado['minutos_previstos'];
+            $r['minutos_permanencia'] = $apurado['minutos_permanencia'];
+            $r['minutos_intervalo'] = $apurado['minutos_intervalo'];
+            $r['minutos_trabalhados'] = $apurado['minutos_trabalhados'];
+            $r['minutos_extras'] = $apurado['minutos_extras'];
+            $r['minutos_faltantes'] = $apurado['minutos_faltantes'];
+            $r['saldo_minutos'] = $apurado['saldo_minutos'];
+            $r['situacao_marcacao'] = $apurado['situacao_marcacao'];
+            $r['marcacoes_ausentes'] = $apurado['marcacoes_ausentes'];
+            $r['campos_exibidos'] = $apurado['campos_exibidos'];
+            $r['atravessa_meia_noite'] = $apurado['atravessa_meia_noite'];
+            $r['cruzou_meia_noite'] = $apurado['cruzou_meia_noite'];
+            $r['rotulo_escala_dia'] = $apurado['rotulo_escala_dia'];
+            $r['classe_saldo'] = $apurado['situacao_marcacao'] === 'incompleta'
+                ? 'badge-tipo badge-comp-pendente'
+                : self::classeBadgeSaldo($r['saldo_minutos']);
+        } else {
+            $r['minutos_trabalhados'] = Jornada::calcularMinutos($r);
+            $r['saldo_minutos'] = Jornada::calcularSaldoDia($r, $cargaOuDiaEscala, $toleranciaMinutos);
+            $r['classe_saldo'] = self::classeBadgeSaldo($r['saldo_minutos']);
+            $r['campos_exibidos'] = array_keys(Jornada::CAMPOS_BATIDA);
+            $r['situacao_marcacao'] = !empty($r['saida']) ? 'completa' : 'em_andamento';
+            $r['marcacoes_ausentes'] = [];
+        }
+
         $r['classe_comprovacao'] = self::CLASSES_COMPROVACAO[$comp['status']];
         $r['classe_tipo'] = self::CLASSES_TIPO[$tipo] ?? self::CLASSES_TIPO['normal'];
         $r['rotulo_tipo'] = Jornada::ROTULOS_TIPO[$tipo] ?? $tipo;
@@ -137,6 +171,7 @@ final class Ponto
             'paleta' => ['0 0 20 20', '<path fill-rule="evenodd" d="M10 18a8 8 0 1 1 0-16c4.42 0 8 3.13 8 7 0 2.2-1.8 4-4 4h-1.2c-.66 0-1.2.54-1.2 1.2 0 .3.11.57.3.8.2.24.3.53.3.85A2.15 2.15 0 0 1 10 18Zm-3.5-8a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm2.5-3.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm4 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm2.5 3.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" clip-rule="evenodd" />'],
             'escudo' => ['0 0 20 20', '<path fill-rule="evenodd" d="M10 1.5 3.5 4v5.2c0 4.05 2.77 7.72 6.5 8.8 3.73-1.08 6.5-4.75 6.5-8.8V4L10 1.5Zm3.28 6.03a.75.75 0 0 0-1.06-1.06L9 9.69 7.78 8.47a.75.75 0 0 0-1.06 1.06l1.75 1.75a.75.75 0 0 0 1.06 0l3.75-3.75Z" clip-rule="evenodd" />'],
             'download' => ['0 0 20 20', '<path fill-rule="evenodd" d="M10 2a.75.75 0 0 1 .75.75v8.19l2.72-2.72a.75.75 0 1 1 1.06 1.06l-4 4a.75.75 0 0 1-1.06 0l-4-4a.75.75 0 1 1 1.06-1.06l2.72 2.72V2.75A.75.75 0 0 1 10 2ZM4 12.75a.75.75 0 0 1 .75.75v2.5c0 .41.34.75.75.75h9c.41 0 .75-.34.75-.75v-2.5a.75.75 0 0 1 1.5 0v2.5A2.25 2.25 0 0 1 14.5 18h-9A2.25 2.25 0 0 1 3.25 15.75v-2.5a.75.75 0 0 1 .75-.75Z" clip-rule="evenodd" />'],
+            'relogio' => ['0 0 20 20', '<path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-13a.75.75 0 0 0-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 0 0 0-1.5h-3.25V5Z" clip-rule="evenodd" />'],
             'info' => ['0 0 20 20', '<path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm1-11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-1 3a.75.75 0 0 1 .75.75v4a.75.75 0 0 1-1.5 0v-4A.75.75 0 0 1 10 10Z" clip-rule="evenodd" />'],
         ];
 

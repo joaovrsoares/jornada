@@ -13,6 +13,25 @@
     const CHAVE_CONFLITOS = 'jornada.filaPontoConflitos';
     const CHAVE_USUARIO = 'jornada.usuario';
     const CAMPOS = ['entrada', 'saida_intervalo', 'retorno_intervalo', 'saida'];
+    const ROTULOS = {
+        entrada: 'Entrada',
+        saida_intervalo: 'Saída p/ intervalo',
+        retorno_intervalo: 'Retorno do intervalo',
+        saida: 'Saída',
+    };
+
+    const fmtDataCurta = (iso) => {
+        const texto = String(iso || '');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) {
+            return texto;
+        }
+        return `${texto.slice(8, 10)}/${texto.slice(5, 7)}`;
+    };
+
+    const tsItem = (item) => {
+        const ts = Date.parse(String(item?.criadoEm || ''));
+        return Number.isFinite(ts) ? ts : 0;
+    };
 
     const ler = (chave, padrao) => {
         try {
@@ -40,6 +59,7 @@
     const usuarioAtual = {
         id: Number(document.body?.dataset?.usuarioId || 0),
         nome: document.body?.dataset?.usuarioNome || '',
+        formatoMarcacao: document.body?.dataset?.formatoMarcacao || 'com_intervalo',
     };
 
     if (usuarioAtual.id > 0) {
@@ -48,6 +68,7 @@
         gravar(CHAVE_USUARIO, {
             id: usuarioAtual.id,
             nome: usuarioAtual.nome,
+            formatoMarcacao: usuarioAtual.formatoMarcacao,
             proxima: selectCampo?.value || anterior?.proxima || null,
             atualizadoEm: new Date().toISOString(),
         });
@@ -133,8 +154,15 @@
     const mostrarConflitosPendentes = () => {
         document.getElementById('fila-ponto-conflitos')?.remove();
 
-        const conflitos = ler(CHAVE_CONFLITOS, []);
-        if (!Array.isArray(conflitos) || conflitos.length === 0) {
+        if (usuarioAtual.id <= 0) {
+            return;
+        }
+
+        const todos = ler(CHAVE_CONFLITOS, []);
+        const conflitos = Array.isArray(todos)
+            ? todos.filter((item) => Number(item?.usuarioId) === usuarioAtual.id)
+            : [];
+        if (conflitos.length === 0) {
             return;
         }
 
@@ -142,24 +170,46 @@
         const caixa = document.createElement('div');
         caixa.id = 'fila-ponto-conflitos';
         caixa.setAttribute('role', 'alert');
-        caixa.className = 'fixed inset-x-4 top-20 z-50 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-sm font-medium text-danger-ink shadow-lg md:left-auto md:right-6 md:max-w-sm';
-        caixa.textContent = `${conflitos.length} ponto(s) offline não puderam ser aplicados.`;
+        caixa.className = 'fixed inset-x-4 top-20 z-50 space-y-2 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-sm font-medium text-danger-ink shadow-lg md:left-auto md:right-6 md:max-w-sm';
+
+        const titulo = document.createElement('p');
+        titulo.textContent = `${conflitos.length} ponto(s) offline não puderam ser aplicados.`;
+
+        const lista = document.createElement('ul');
+        lista.className = 'space-y-1 text-xs leading-snug';
+        conflitos.slice(-4).forEach((item) => {
+            const li = document.createElement('li');
+            const rotulo = ROTULOS[item.campo] || String(item.campo || 'Batida');
+            const hora = String(item.hora || '--:--');
+            const dataCurta = fmtDataCurta(item.data);
+            const motivo = item.erro ? ` — ${item.erro}` : '';
+            li.textContent = `• ${rotulo} às ${hora} (${dataCurta})${motivo}`;
+            lista.appendChild(li);
+        });
+
+        const acoes = document.createElement('div');
+        acoes.className = 'flex items-center gap-3 text-xs';
 
         const revisar = document.createElement('a');
         revisar.href = '/jornada/editar?data=' + encodeURIComponent(String(ultimo.data || ''));
         revisar.textContent = 'Revisar dia';
-        revisar.className = 'ml-1 font-semibold underline';
+        revisar.className = 'font-semibold underline';
 
         const descartar = document.createElement('button');
         descartar.type = 'button';
         descartar.textContent = 'Descartar';
-        descartar.className = 'ml-2 cursor-pointer font-semibold underline';
+        descartar.className = 'cursor-pointer font-semibold underline';
         descartar.addEventListener('click', () => {
-            gravar(CHAVE_CONFLITOS, []);
+            const atuais = ler(CHAVE_CONFLITOS, []);
+            const restantes = Array.isArray(atuais)
+                ? atuais.filter((item) => Number(item?.usuarioId) !== usuarioAtual.id)
+                : [];
+            gravar(CHAVE_CONFLITOS, restantes);
             caixa.remove();
         });
 
-        caixa.append(' ', revisar, ' ', descartar);
+        acoes.append(revisar, descartar);
+        caixa.append(titulo, lista, acoes);
         document.body.appendChild(caixa);
     };
 
@@ -178,7 +228,17 @@
         const itens = fila();
         const meus = itens
             .filter((item) => Number(item.usuarioId) === usuarioAtual.id)
-            .sort((a, b) => `${a.data} ${a.hora}`.localeCompare(`${b.data} ${b.hora}`));
+            .sort((a, b) => {
+                const diffTs = tsItem(a) - tsItem(b);
+                if (diffTs !== 0) {
+                    return diffTs;
+                }
+                const diffData = String(a.data || '').localeCompare(String(b.data || ''));
+                if (diffData !== 0) {
+                    return diffData;
+                }
+                return CAMPOS.indexOf(a.campo) - CAMPOS.indexOf(b.campo);
+            });
 
         if (meus.length === 0) {
             return;
